@@ -36,6 +36,23 @@ These apply throughout.
 
 The current folder should be the parent folder holding every app and repo of the product. If it appears to be a single app, continue, but say so in step 2.
 
+Run the bundled scanner first. It needs Node.js 22 or later, prints JSON and writes no files. `<skill>` is the folder holding this file.
+
+```sh
+node "<skill>/scripts/scan.mjs" "<product folder>"
+```
+
+| Output | Use |
+| --- | --- |
+| `projects` | Apps, libraries, workspace roots and infrastructure, with stack, services and evidence |
+| `projects` with kind `unclassified` | Source that matched no known stack. Inspect it and decide what it is |
+| `missing` | References to repos, packages or folders that are not here |
+| `unrecognisedHosts`, `endpointSettings` | Check whether each belongs to an app in the folder. If not, list it as a service with no matching repo |
+| `personalData` | Hints from names in code. Open the cited lines before relying on them. `unknown` never means none |
+| `skipped` | Folders and files not read. Tell the user about any that could hold an app |
+
+The scanner is a starting point. Correct wrong types and look for apps it missed. If Node.js is not available, tell the user and do the whole step by hand. Do not redirect its output to a file, because nothing may be written before step 2 is passed.
+
 Find each app, including apps inside monorepos. Look for:
 
 - repositories (`.git`), workspace files and package manifests
@@ -53,7 +70,7 @@ Record for each app:
 
 Then list every service, repo, package or host referenced in code that belongs to the product but has no matching folder. Look at API base URLs, environment setting names, workspace and git dependencies, CI files, deep links, webhooks and README files.
 
-To list setting names in a `.env` file without printing values:
+The scanner lists setting names. To do it by hand without printing values:
 
 ```sh
 sed -nE 's/^[[:space:]]*(export[[:space:]]+)?([A-Z][A-Z0-9_]*)[[:space:]]*=.*/\2/p' path/to/.env
