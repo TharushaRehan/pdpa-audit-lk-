@@ -31,6 +31,7 @@ These apply throughout.
 | [references/duties.md](references/duties.md) | Before step 4 |
 | [references/transfers.md](references/transfers.md) | Before step 5 |
 | [assets/questionnaire.md](assets/questionnaire.md) | Before step 4 |
+| [assets/findings.schema.json](assets/findings.schema.json) | Before step 7 |
 
 ## Step 1: Discover the product
 
@@ -192,22 +193,27 @@ Open each cited line and check it says what the finding claims. Remove or correc
 
 Write to `pdpa-audit/<YYYY-MM-DD>/findings.json`. If that folder exists, use `<YYYY-MM-DD>-2`, and so on. Never overwrite an earlier report.
 
-The JSON is the source of truth. It must contain:
+The JSON is the source of truth, and the PDF is rendered from it. Its format is [assets/findings.schema.json](assets/findings.schema.json). Read the schema before writing. `skillVersion` is `0.1.0`.
 
-1. Audit date, law checked date, pages not checked, and the skill version
-2. The confirmation record from step 2
-3. Whether the audit is partial, and what is missing
-4. Legal status of each Part on the audit date
-5. Scope and role decisions
-6. The data map and overseas transfers
-7. Every duty: ID, section, legal status, product result, result by app, evidence and explanation
-8. A ranked fix list
-9. Questions for a lawyer
-10. The disclaimer below
+- Include every duty ID in duties.md once, including those that do not apply to the owner's role, which are `not_applicable`.
+- `D11.1` needs a result for each item (a) to (m), and `D12` for each item (a) to (h).
+- File paths start from the product folder.
+- Copy the commencement dates from step 3 into `legalStatus`. Use `null` where no date has been appointed.
+- Write in English. The PDF cannot show Sinhala or Tamil text. Keep the original wording of an answer in the JSON, and give an English version beside it.
 
 Rank fixes by legal status first (in force, then dated, then undated), then by harm to people, including special categories, children and number of people affected, then by effort. Each fix names the duty ID, the app and file, and the change needed.
 
-The PDF builder is not included in this version. Do not write a substitute PDF script. Tell the user that only `findings.json` was produced.
+Then build the report:
+
+```sh
+node "<skill>/scripts/build-report.mjs" "<product folder>/pdpa-audit/<YYYY-MM-DD>/findings.json"
+```
+
+It checks the findings first and writes `report.pdf` beside them. If it lists problems, correct the findings from the evidence and run it again. Never change a result, invent evidence or remove a finding only to make the check pass. Look at each warning about personal data and remove anything that belongs to a real person.
+
+The check confirms that a cited file and line exist, not that they support the finding. That remains your job.
+
+If Node.js is not available, tell the user that only `findings.json` was produced and that it was not checked. Do not write a substitute PDF script.
 
 Before finishing, check that:
 

@@ -8,7 +8,7 @@ Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/reference
 
 ## Status
 
-In development and not yet published. The workflow, legal references and app scanner are written. The PDF report, stack-specific checks and installer are not.
+In development and not yet published. The workflow, legal references, app scanner and PDF report are written. The stack-specific checks and installer are not.
 
 ## How it works
 
@@ -24,7 +24,7 @@ The audit is read-only, except for a `pdpa-audit/` folder it creates in the prod
 
 ## Requirements
 
-Node.js 22 or later, for the app scanner. It has no dependencies, reads files only, and does not use the network.
+Node.js 22 or later, for the app scanner and report builder. There is nothing to install, and neither script uses the network. The scanner only reads files. The report builder writes only `report.pdf` in the audit folder.
 
 ## Scope
 
@@ -32,4 +32,4 @@ Only the Personal Data Protection Act is covered. GDPR and app store privacy rul
 
 ## Licence
 
-MIT
+MIT. The package includes pdf-lib, whose licences are in [LICENSES.txt](skills/pdpa-audit-lk/scripts/vendor/LICENSES.txt).
