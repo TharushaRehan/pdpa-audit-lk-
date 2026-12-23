@@ -105,7 +105,7 @@ function writeSummary(pdf, findings, labels) {
 
 function writeApps(pdf, { confirmation, scope }) {
   pdf.heading('2. Apps covered');
-  pdf.text(`The user confirmed this list on ${formatDate(confirmation.confirmedAt)} with the answer: "${confirmation.answer}"`);
+  pdf.text(`The user confirmed this list on ${formatDate(confirmation.confirmedAt)} with these words: ${confirmation.answer}`);
   pdf.table(
     [['App', 2], ['Path', 2.2], ['Type', 1.5], ['Stack', 2], ['Personal data', 1.3]],
     confirmation.apps.map((app) => [{ text: app.name, bold: true }, app.path, app.type, listOr(app.stack, 'Not known'), capitalise(app.personalData)]),
@@ -153,7 +153,7 @@ function writeData(pdf, { dataMap, transfers }, labels) {
   pdf.heading('4. Data map and overseas transfers', { keepWith: 150 });
   if (dataMap.length === 0) pdf.text('No personal data was found.');
   for (const entry of dataMap) {
-    const flags = [entry.specialCategory && 'special category', entry.relatesToChild && 'relates to a child'].filter(Boolean);
+    const flags = [entry.specialCategory && 'special category', entry.relatesToChild && 'can relate to a child'].filter(Boolean);
     pdf.heading(`${entry.field}${flags.length > 0 ? ` (${flags.join(', ')})` : ''}`, { level: 3, keepWith: 90 });
     pdf.table([['Item', 1], ['Detail', 4]], [
       ['Apps', listOr(entry.apps.map(labels.app), 'None')],

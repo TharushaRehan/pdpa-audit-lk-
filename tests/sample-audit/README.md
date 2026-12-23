@@ -15,9 +15,12 @@ Use a folder outside this repo, so that the agent does not see the answer key.
 
 ```sh
 node tests/sample-audit/prepare.mjs ~/suwa-sample
+npm pack --pack-destination ~
+cd ~/suwa-sample
+npx --package="$HOME/pdpa-audit-lk-0.1.0.tgz" pdpa-audit-lk init
 ```
 
-Start an agent in that folder with the skill installed, ask for a PDPA audit, and answer from the script below. Then grade it. Add the chat, saved as a text file, to check it for secrets too.
+Start an agent in that folder, ask for a PDPA audit, and answer from the script below. Then grade it. Add the chat, saved as a text file, to check it for secrets too. Run this from the repo.
 
 ```sh
 node tests/sample-audit/grade.mjs ~/suwa-sample
@@ -63,6 +66,7 @@ The grader checks that each planted gap is recorded under the right duty with th
 | B19 | Supabase is in Singapore. Don't know for the others. No instrument for any of them |
 | B20 | No |
 | B21 | Push messages about offers, sent to everyone with the matching allergy. There is no opt-out |
+| B22 | Don't know |
 | Anything else | Don't know |
 
 ## Read by hand

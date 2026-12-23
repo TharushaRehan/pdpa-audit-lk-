@@ -8,7 +8,27 @@ Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/reference
 
 ## Status
 
-In development and not yet published. The workflow, legal references, app scanner, PDF report, and checks for Expo and Supabase are written. The installer is not. Apps on other stacks are audited with the general checks only.
+In development and not yet published to npm, so the `npx` commands below do not work yet. Tested on a made-up product, not a real one. Expo and Supabase have their own checks. Apps on other stacks are audited with the general checks only.
+
+## Install
+
+Run this in the folder that holds all the apps and repos of one product:
+
+```sh
+npx pdpa-audit-lk init
+```
+
+| Option | Effect |
+| --- | --- |
+| none | Installs for Claude Code, in `.claude/skills/` |
+| `--agent codex` | Installs for Codex, in `.agents/skills/` |
+| `--agent all` | Installs for both |
+| `--global` | Installs in your home folder, for every project |
+| `--force` | Replaces a different version or an edited copy |
+
+The installer copies the skill and changes nothing else. To remove the skill, delete its `pdpa-audit-lk` folder.
+
+Then start a new agent session in that folder and ask for a PDPA audit.
 
 ## How it works
 
@@ -24,7 +44,7 @@ The audit is read-only, except for a `pdpa-audit/` folder it creates in the prod
 
 ## Requirements
 
-Node.js 22 or later, for the app scanner and report builder. There is nothing to install, and neither script uses the network. The scanner only reads files. The report builder writes only `report.pdf` in the audit folder.
+Node.js 22 or later, for the app scanner and report builder. They have no dependencies to install, and neither uses the network. The scanner only reads files. The report builder writes only `report.pdf` in the audit folder.
 
 ## Scope
 

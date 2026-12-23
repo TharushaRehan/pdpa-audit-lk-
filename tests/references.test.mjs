@@ -16,6 +16,7 @@ const FILES = {
   'app/app.json': '{"android":{"allowBackup":true,"permissions":["android.permission.CAMERA"]},"ios":{"infoPlist":{"NSCameraUsageDescription":"CANARY"}}}',
   'app/lib.ts': 'const key = "sb_secret_CANARY";\nAsyncStorage.setItem("token", "CANARY");\nawait Location.requestForegroundPermissionsAsync();',
   'app/node_modules/x/index.js': 'AsyncStorage.setItem("ignored")',
+  '.claude/skills/pdpa-audit-lk/scripts/x.js': 'service_role; deleteUser();',
   'supabase/config.toml': '[functions.hook]\nverify_jwt = false\n',
   'supabase/functions/hook/index.ts': 'console.log("CANARY", body);\nawait admin.auth.admin.deleteUser(id);',
   'supabase/migrations/001.sql': [
@@ -61,7 +62,7 @@ test('Expo commands find the planted lines and print no values', () => {
 test('Supabase commands find the planted lines and print no values', () => {
   const outputs = runCommands('references/stack-supabase.md');
   const output = outputs.join('');
-  assert.doesNotMatch(output, /CANARY|Bearer/);
+  assert.doesNotMatch(output, /CANARY|Bearer|\.claude/);
   assert.equal(outputs[0], 'visits\n');
   for (const expected of ['create policy "Admin reads"', 'using (true)', 'view public.everyone', 'grant select on public.notes to anon', 'verify_jwt = false', 'console.log', 'cron.schedule', 'deleted_at', 'deleteUser', 'on delete cascade', '/app/lib.ts']) {
     assert.ok(output.includes(expected), expected);
