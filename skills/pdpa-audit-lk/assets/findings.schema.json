@@ -1,0 +1,770 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pdpa-audit-lk findings",
+  "description": "Source of truth for one audit. scripts/build-report.mjs validates it and renders report.pdf from it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "skillVersion",
+    "product",
+    "audit",
+    "confirmation",
+    "legalStatus",
+    "instruments",
+    "scope",
+    "summary",
+    "dataMap",
+    "transfers",
+    "duties",
+    "fixes",
+    "lawyerQuestions",
+    "disclaimer"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "skillVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date",
+        "lawCheckedOn",
+        "liveCheckCompleted",
+        "pagesNotChecked",
+        "lawChanges"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "lawCheckedOn": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date of the law this audit relies on: today if the live check was completed, otherwise the date in legal-status.md."
+        },
+        "liveCheckCompleted": {
+          "type": "boolean"
+        },
+        "pagesNotChecked": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lawChanges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "effect"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "date": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "effect": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "Anything found by the live check that is newer than legal-status.md."
+        }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answer",
+        "confirmedAt",
+        "apps",
+        "exclusions",
+        "missingApps",
+        "partial",
+        "partialAccepted",
+        "changesSinceLastRun"
+      ],
+      "properties": {
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The user's answer in their words."
+        },
+        "confirmedAt": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}",
+          "description": "ISO 8601 date and time."
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "path",
+              "type",
+              "stack",
+              "personalData"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "Short ID used in byApp, dataMap and fixes."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Path from the product folder."
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stack": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "personalData": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "unknown"
+                ]
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "missingApps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "purpose"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "partialAccepted": {
+          "type": "boolean"
+        },
+        "changesSinceLastRun": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "legalStatus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provisions",
+          "commencement",
+          "source"
+        ],
+        "properties": {
+          "provisions": {
+            "enum": [
+              "sections_2_3",
+              "part_1",
+              "part_2",
+              "part_3",
+              "part_4",
+              "part_5",
+              "part_7"
+            ]
+          },
+          "commencement": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "null if no date has been appointed."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "One entry for each of the seven."
+    },
+    "instruments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "status"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "issued",
+              "draft_only"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Directives, rules, regulations and drafts relevant to the audit."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applies",
+        "grounds",
+        "activities"
+      ],
+      "properties": {
+        "applies": {
+          "enum": [
+            "yes",
+            "no",
+            "unclear"
+          ]
+        },
+        "grounds": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ground in section 2, with the facts relied on."
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "role",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "enum": [
+                  "controller",
+                  "joint_controller",
+                  "processor",
+                  "sub_processor",
+                  "unclear"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plain summary of the main gaps and what could not be verified. No score, pass or fail."
+    },
+    "dataMap": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "specialCategory",
+          "relatesToChild",
+          "apps",
+          "collection",
+          "purpose",
+          "basis",
+          "storage",
+          "recipients",
+          "retention",
+          "deletion"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "specialCategory": {
+            "type": "boolean"
+          },
+          "relatesToChild": {
+            "type": "boolean"
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "App IDs."
+          },
+          "collection": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Or \"not stated\"."
+          },
+          "storage": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "retention": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Or \"none found\"."
+          },
+          "deletion": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "transfers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipient",
+          "role",
+          "country",
+          "data",
+          "purpose",
+          "mechanism",
+          "evidence"
+        ],
+        "properties": {
+          "recipient": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "controller",
+              "processor",
+              "sub_processor",
+              "unknown"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Or \"unknown\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mechanism": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Instrument or section 26(3) exception relied on, or \"none found\"."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "duties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "result",
+          "legalStatus",
+          "law",
+          "explanation",
+          "byApp",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Duty ID from duties.md."
+          },
+          "result": {
+            "$ref": "#/$defs/result"
+          },
+          "legalStatus": {
+            "enum": [
+              "in_force",
+              "starts_later",
+              "no_date"
+            ],
+            "description": "On the audit date."
+          },
+          "law": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(s\\.|Schedule |Directive )"
+            },
+            "minItems": 1,
+            "description": "For example \"s.10\", \"Schedule V(c)\" or \"Directive 4(1)\"."
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item",
+                "result"
+              ],
+              "properties": {
+                "item": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z]$"
+                },
+                "result": {
+                  "$ref": "#/$defs/result"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "description": "Required for D11.1 (a to m) and D12 (a to h), unless not applicable."
+          },
+          "byApp": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "app",
+                "result"
+              ],
+              "properties": {
+                "app": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "App ID."
+                },
+                "result": {
+                  "$ref": "#/$defs/result"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "description": "Leave empty only for a duty that belongs to the organisation and not to an app."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidence"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "description": "Every duty ID exactly once."
+    },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "dutyIds",
+          "change",
+          "reason",
+          "effort"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "dutyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "app": {
+            "type": "string",
+            "minLength": 1,
+            "description": "App ID."
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path from the product folder."
+          },
+          "change": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effort": {
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ]
+          }
+        }
+      },
+      "description": "Every gap and partly met duty needs at least one."
+    },
+    "lawyerQuestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question",
+          "dutyIds"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dutyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "disclaimer": {
+      "const": "This is an automated gap assessment based on the code, documents and answers available on the audit date. It is not legal advice and does not certify compliance with the Personal Data Protection Act. Only the English texts of the law were used. Consult a lawyer qualified in Sri Lanka before relying on it."
+    }
+  },
+  "$defs": {
+    "result": {
+      "enum": [
+        "met",
+        "partly_met",
+        "gap",
+        "cant_verify",
+        "not_applicable"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "description"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "code",
+            "document",
+            "answer",
+            "search"
+          ],
+          "description": "code needs file and line. document needs document. answer needs questionId, answer and date. search needs searched, and records that something was looked for and not found."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the evidence shows. Never a secret or real personal data."
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path from the product folder, with forward slashes."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Document name and section."
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[AB]\\d{1,2}$"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "searched": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What was searched for, and where."
+        }
+      }
+    }
+  }
+}
