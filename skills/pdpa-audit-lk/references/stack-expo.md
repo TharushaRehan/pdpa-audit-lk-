@@ -12,7 +12,7 @@ Use in steps 5 and 6 for any app the scanner reports as Expo or React Native. Pr
 
 ## Secrets and settings (D10)
 
-Anything in an `EXPO_PUBLIC_` variable is readable as plain text in the compiled app. So is any value in `extra` in the app config, and any key written in client code.
+An `EXPO_PUBLIC_` variable is written into the app as plain text wherever bundled code uses it. Values in `extra` in the app config and keys written in client code are also readable. Check that a screen or entry point reaches the code. If none does, say that exposure is not confirmed, and still recommend replacing a secret key.
 
 List the public setting names:
 
@@ -112,7 +112,12 @@ If the app may have users under 16, look for an age question, what happens to th
 
 ## Ask the user
 
-Use B14 and B19 for each SDK, and B21 if the app sends promotional push messages. Also ask which Expo services are enabled in the dashboard, and whether push requests need an access token.
+Use B14 and B19 for each SDK, and B21 if the app sends promotional push messages. Also ask these, and cite the ID as for the questionnaire:
+
+| ID | Question |
+| --- | --- |
+| E1 | Which Expo services are enabled in the dashboard? |
+| E2 | Do push requests need an access token? |
 
 ## Sources
 

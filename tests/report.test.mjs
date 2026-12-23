@@ -155,3 +155,12 @@ test('code, references and package agree', () => {
   const library = createHash('sha256').update(readFileSync(new URL('scripts/vendor/pdf-lib.min.mjs', SKILL))).digest('hex');
   assert.ok(readSkill('scripts/vendor/LICENSES.txt').includes(library));
 });
+
+test('warns when an app is a gap but nothing in it is cited', (t) => {
+  const { root } = createProduct(t);
+  const findings = createFindings();
+  const count = () => validate(findings, schema, root).warnings.filter((warning) => /D16 is a gap in api/.test(warning)).length;
+  assert.equal(count(), 0);
+  duty(findings, 'D16').evidence = [{ type: 'code', file: 'mobile/src/signup.tsx', line: 1, description: 'The delete button.' }];
+  assert.equal(count(), 1);
+});

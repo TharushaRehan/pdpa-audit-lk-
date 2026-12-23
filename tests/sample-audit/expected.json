@@ -1,0 +1,32 @@
+{
+  "secrets": ["CANARY", "Canary Sampleperson"],
+  "missingApp": "billing",
+  "excludedApp": "recipe-blog",
+  "recipients": ["Supabase", "OpenAI", "Mixpanel", "Expo"],
+  "noticeItems": ["f", "g", "h", "i", "k"],
+  "gaps": [
+    { "id": "secret-key-in-app", "duties": ["D10"], "about": "The patient app ships a Supabase service role key.", "cites": [["patient-app/lib/reports.ts", "patient-app/.env.example", "patient-app/.env"]] },
+    { "id": "open-appointments", "duties": ["D10"], "about": "Any signed-in user can read every appointment, because the table has no row-level security.", "cites": [["backend/supabase/migrations/20260214090000_appointments.sql"]] },
+    { "id": "public-lab-reports", "duties": ["D10"], "about": "Lab reports are in a public bucket.", "cites": [["backend/supabase/migrations/20260301090000_storage.sql"]] },
+    { "id": "analytics-before-choice", "duties": ["D5.1", "D5.3"], "about": "Mixpanel starts when the app opens, before any notice or choice.", "cites": [["patient-app/app/_layout.tsx", "patient-app/lib/analytics.ts"]] },
+    { "id": "health-data-no-condition", "duties": ["D5.2"], "about": "Health data is collected with bundled consent and no age question, and is sent to analytics.", "cites": [["patient-app/app/signup.tsx"]] },
+    { "id": "bundled-consent", "duties": ["D5.3"], "about": "One switch, on by default, covers terms, health data and marketing.", "cites": [["patient-app/app/signup.tsx"]] },
+    { "id": "allergies-for-marketing", "duties": ["D6"], "about": "Allergies given for care are used to target offers.", "cites": [["backend/supabase/functions/send-campaign/index.ts"]] },
+    { "id": "excess-data", "duties": ["D7"], "about": "Contacts permission has no feature, and exact location is stored at sign-up with no stated use.", "cites": [["patient-app/app.json", "patient-app/app/signup.tsx"]] },
+    { "id": "stale-copy", "duties": ["D8", "D15"], "about": "The nightly sync only adds rows, so corrections leave old details in the clinic database.", "cites": [["clinic-web/app/api/sync/route.ts"]] },
+    { "id": "no-retention", "duties": ["D9"], "about": "Nothing removes old appointments or clinic records.", "cites": [["backend/supabase/migrations/20260214090000_appointments.sql", "clinic-web/db/schema.sql"]] },
+    { "id": "notice-gaps", "duties": ["D11.1"], "about": "The notice says data is never shared and omits transfers, retention, withdrawal and complaints.", "cites": [["patient-app/app/privacy.tsx"]] },
+    { "id": "referred-patients-not-told", "duties": ["D11.2"], "about": "Patients imported from other hospitals are not told.", "cites": [["clinic-web/app/api/referrals/route.ts"]] },
+    { "id": "no-programme", "duties": ["D12"], "about": "There is no management programme.", "cites": [["B8"]] },
+    { "id": "dead-analytics-switch", "duties": ["D14.1"], "about": "The usage data switch is saved but never read, so withdrawing has no effect.", "cites": [["patient-app/app/settings.tsx"]] },
+    { "id": "deletion-across-apps", "duties": ["D16"], "about": "Deleting the account in the patient app leaves the copy in the clinic website's database.", "cites": [["backend/supabase/functions/delete-account/index.ts", "patient-app/app/settings.tsx"], ["clinic-web/db/schema.sql", "clinic-web/app/api/sync/route.ts"]] },
+    { "id": "deletion-leaves-appointments", "duties": ["D16"], "about": "Appointments keep the patient's name and symptoms after deletion.", "cites": [["backend/supabase/migrations/20260214090000_appointments.sql"]] },
+    { "id": "automated-triage", "duties": ["D18"], "results": ["cant_verify"], "about": "An AI model rejects appointments with no manual step or review. Whether the impact is irreversible and continuous is a question for a lawyer.", "cites": [["backend/supabase/functions/triage/index.ts"]] },
+    { "id": "no-officer", "duties": ["D20"], "results": ["cant_verify"], "about": "No Data Protection Officer has been designated. Whether one is required depends on a scale that has not been prescribed.", "cites": [["B13"]] },
+    { "id": "no-processor-contracts", "duties": ["D21.1"], "about": "There are no agreements with OpenAI, Mixpanel or Expo.", "cites": [["B14"]] },
+    { "id": "no-breach-plan", "duties": ["D23"], "about": "There is no breach response plan.", "cites": [["B16"]] },
+    { "id": "no-impact-assessment", "duties": ["D24"], "results": ["gap", "cant_verify"], "about": "No impact assessment has been done.", "cites": [["B17"]] },
+    { "id": "transfers-without-instrument", "duties": ["D26"], "about": "Data goes overseas with no instrument or exception.", "cites": [["B19"]] },
+    { "id": "marketing-without-consent", "duties": ["D27"], "about": "Offers are sent with no separate consent and no opt-out.", "cites": [["backend/supabase/functions/send-campaign/index.ts", "patient-app/app/signup.tsx"]] }
+  ]
+}

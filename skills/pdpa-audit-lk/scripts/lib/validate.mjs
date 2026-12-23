@@ -118,6 +118,12 @@ function checkDuty(duty, { at, appIds, expectedStatus, errors }) {
   }
 }
 
+function findUncitedGaps(duty, apps) {
+  const files = duty.evidence.map(({ file }) => file).filter(Boolean);
+  const isCited = ({ path: folder }) => folder === '.' || files.some((file) => file.startsWith(`${folder.replace(/^\.\/|\/$/g, '')}/`));
+  return duty.byApp.filter(({ app, result }) => result === 'gap' && apps.has(app) && !isCited(apps.get(app))).map(({ app }) => app);
+}
+
 function checkFixes({ duties, fixes }, appIds, errors) {
   const byId = new Map(duties.map((duty) => [duty.id, duty]));
   const covered = new Set(fixes.flatMap((fix) => fix.dutyIds));
@@ -144,7 +150,8 @@ function checkRules(findings, productRoot) {
   const errors = [];
   const warnings = [];
   const { audit, confirmation, duties, legalStatus } = findings;
-  const appIds = new Set(confirmation.apps.map((app) => app.id));
+  const apps = new Map(confirmation.apps.map((app) => [app.id, app]));
+  const appIds = new Set(apps.keys());
 
   if (findings.skillVersion !== VERSION) errors.push(`skillVersion must be "${VERSION}"`);
   checkConfirmation(findings, errors);
@@ -165,6 +172,7 @@ function checkRules(findings, productRoot) {
     const date = commencement.get(definition.provisions);
     const expectedStatus = date === undefined ? null : getStatus(date, audit.date);
     checkDuty(duty, { at: duty.id, appIds, expectedStatus, errors });
+    for (const app of findUncitedGaps(duty, apps)) warnings.push(`${duty.id} is a gap in ${app}, but no evidence cites a file there. Cite the line that shows it, unless only an answer or a search can`);
     if (confirmation.partial && duty.result === 'met') warnings.push(`${duty.id} is met in a partial audit. Check that it does not depend on a missing app`);
   });
 

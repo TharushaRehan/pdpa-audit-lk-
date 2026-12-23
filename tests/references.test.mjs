@@ -68,6 +68,17 @@ test('Supabase commands find the planted lines and print no values', () => {
   }
 });
 
+test('SKILL.md commands print no values or records', () => {
+  const run = (pattern, file) => {
+    const command = readCommands('SKILL.md').find((text) => text.includes(pattern)).replace(/path\/to\/\S+/, `'${path.join(root, file)}'`);
+    return spawnSync('bash', ['-c', command], { encoding: 'utf8' }).stdout;
+  };
+  writeFileSync(path.join(root, 'values.env'), 'A_KEY=CANARY\nexport B_KEY = "CANARY"\nC_KEY=\nD_KEY=""\n# E_KEY=CANARY\n');
+  writeFileSync(path.join(root, 'seed.sql'), "insert into public.people (name, note) values ('CANARY', 'x');\nINSERT INTO logs VALUES ('CANARY');\n");
+  assert.equal(run('awk', 'values.env'), '1: A_KEY set\n2: B_KEY set\n3: C_KEY empty\n4: D_KEY empty\n');
+  assert.equal(run('insert +into', 'seed.sql'), '1:insert into public.people (name, note)\n2:INSERT INTO logs\n');
+});
+
 test('references point to things that exist', () => {
   const files = ['SKILL.md', ...['references', 'assets'].flatMap((folder) => readdirSync(path.join(SKILL, folder)).filter((name) => name.endsWith('.md')).map((name) => `${folder}/${name}`))];
   const duties = new Set(DUTIES.map(({ id }) => id));

@@ -1,0 +1,7 @@
+project_id = "suwa-backend"
+
+[api]
+schemas = ["public"]
+
+[functions.send-campaign]
+verify_jwt = true
