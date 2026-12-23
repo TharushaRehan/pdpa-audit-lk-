@@ -260,6 +260,7 @@ Requests are made in writing, which includes electronically. In-app controls can
 - Requires: review of the decision on request
 - Exceptions, 18(2): authorised by written law; authorised in a manner determined by the Authority; based on consent; or necessary for a contract with the data subject. The contract exception does not cover special categories. The controller must follow any safeguards set by rules.
 - Check: scoring, automatic rejection, suspension, pricing, matching and moderation, including decisions by AI services.
+- Note: the Act does not define "irreversible and continuous impact". If decisions are made with no manual processing but it is unclear whether the impact meets that test, use Can't verify and add a question for a lawyer. Do the same for item (m) of D11.1.
 
 ### D19 Appeals
 
@@ -326,6 +327,7 @@ Requests are made in writing, which includes electronically. In-app controls can
   - (1)(c) an activity determined by rules. None were found on 2026-12-23
 - Requires: an assessment before processing starts, covering the impact on Part I obligations and Part II rights and the measures to mitigate harm; the Data Protection Officer's assistance; a fresh assessment on any change in methodology, technology or process; submission to the Authority on its written request
 - Note: the amendment removed the duty to submit every assessment. The form is to be prescribed and exists only in draft.
+- Note: the Act does not define "systematic and extensive". If it is unclear whether an activity meets the test, use Can't verify and add a question for a lawyer.
 - Check: recommendation, scoring, behavioural analytics, location tracking, cameras.
 
 ### D25 Mitigating risk

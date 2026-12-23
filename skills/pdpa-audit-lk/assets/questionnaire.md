@@ -4,7 +4,8 @@ Questions for facts that code and documents cannot show. The duties are in [duti
 
 ## How to use it
 
-- Ask Part A in step 4 and Part B in step 6, after gathering evidence.
+- Use Part A for step 4 and Part B for step 6. If you have already read the code, ask both in one message. Settle scope and role from Part A before testing duties.
+- Stack files add questions with IDs starting E or S. Ask them with Part B.
 - Skip a question if evidence already answers it or its condition is not met. Do not skip one because the answer seems obvious.
 - Group what remains into as few messages as possible. Replace general words with the names of the actual apps, vendors and data found.
 - Accept "don't know". It leads to Can't verify, not Gap.

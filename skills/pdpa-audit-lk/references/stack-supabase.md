@@ -9,7 +9,7 @@ Use in steps 5 and 6 for any app that uses Supabase. Product facts were checked 
 - Migrations show what was written, not what is live. Tables, policies, buckets and settings can be changed in the dashboard. If there are no migrations, database findings are Can't verify unless the user provides a schema.
 - Do not connect to the project, run the Supabase CLI against it, or ask for a key. The user can run a check and share the result.
 - Read migrations in file name order. A later one can undo an earlier one.
-- Skip the contents of `seed.sql` in output. It may hold real data. If it appears to, record that as a finding without quoting it.
+- Do not open or print `seed.sql`. It may hold real data. Use the seed command in step 1 of the skill to see its tables and columns. If it fills personal data, ask whether the records are real.
 
 ## Location (D26, D11.1)
 
@@ -119,12 +119,15 @@ An access token already issued keeps working until it expires after the user is 
 
 ## Ask the user
 
-Use B5, B6, B10, B14 and B19. Also ask:
+Use B5, B6, B10, B14 and B19. Also ask these, and cite the ID as for the questionnaire:
 
-- the exact project region, plan, and whether point-in-time recovery or read replicas are on
-- whether the live database matches the migrations, and whether the Security Advisor shows any warning
-- which mail provider is set, and whether anonymous sign-ins are allowed
-- who has access to the Supabase organisation
+| ID | Question |
+| --- | --- |
+| S1 | What are the exact project region and plan? Are point-in-time recovery or read replicas on? |
+| S2 | Does the live database match the migrations? Does the Security Advisor show any warning? |
+| S3 | Which mail provider is set? Are anonymous sign-ins allowed? |
+| S4 | Who has access to the Supabase organisation? |
+| S5 | Does the seed file hold any real records? |
 
 ## Sources
 

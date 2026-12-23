@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Suwa Clinic",
+    "slug": "suwa-patient-app",
+    "ios": {
+      "bundleIdentifier": "example.suwaclinic.patient",
+      "infoPlist": {
+        "NSContactsUsageDescription": "Allow Suwa Clinic to access your contacts."
+      }
+    },
+    "android": {
+      "package": "example.suwaclinic.patient",
+      "permissions": [
+        "android.permission.READ_CONTACTS",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-location", { "isAndroidBackgroundLocationEnabled": true }]
+    ]
+  }
+}

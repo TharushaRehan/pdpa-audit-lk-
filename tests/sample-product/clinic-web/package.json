@@ -1,0 +1,11 @@
+{
+  "name": "suwa-clinic-web",
+  "version": "1.8.0",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "^2.58.0",
+    "next": "^16.0.0",
+    "pg": "^8.16.0",
+    "react": "19.2.0"
+  }
+}
