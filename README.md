@@ -8,7 +8,7 @@ Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/reference
 
 ## Status
 
-In development and not yet published. The workflow and legal references are written. The app scanner, PDF report, stack-specific checks and installer are not.
+In development and not yet published. The workflow, legal references and app scanner are written. The PDF report, stack-specific checks and installer are not.
 
 ## How it works
 
@@ -21,6 +21,10 @@ In development and not yet published. The workflow and legal references are writ
 7. Writes a report in which every finding cites a section and its evidence.
 
 The audit is read-only, except for a `pdpa-audit/` folder it creates in the product folder. Add that folder to `.gitignore`, because the report lists security weaknesses.
+
+## Requirements
+
+Node.js 22 or later, for the app scanner. It has no dependencies, reads files only, and does not use the network.
 
 ## Scope
 

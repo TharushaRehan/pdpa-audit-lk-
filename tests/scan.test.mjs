@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { readSettingNames, scan, toRepositorySlug } from '../skills/pdpa-audit-lk/scripts/scan.mjs';
+
+const SCRIPT = fileURLToPath(new URL('../skills/pdpa-audit-lk/scripts/scan.mjs', import.meta.url));
+
+function createProduct(t, files) {
+  const root = mkdtempSync(path.join(tmpdir(), 'pdpa-scan-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [name, content] of Object.entries(files)) {
+    const file = path.join(root, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
+  }
+  return root;
+}
+
+const byPath = (result) => Object.fromEntries(result.projects.map((project) => [project.path, project]));
+const gitConfig = (url) => `[core]\n\tbare = false\n[remote "origin"]\n\turl = ${url}\n\tfetch = x\n`;
+
+test('finds separate repos and apps inside a monorepo', (t) => {
+  const projects = byPath(scan(createProduct(t, {
+    'mobile/.git/config': gitConfig('git@github.com:acme/mobile.git'),
+    'mobile/package.json': { name: 'mobile', dependencies: { expo: '1', 'react-native': '1' } },
+    'platform/package.json': { name: 'platform', workspaces: ['apps/*'], devDependencies: { vite: '1' } },
+    'platform/apps/web/package.json': { name: 'web', dependencies: { next: '1' } },
+    'platform/apps/api/package.json': { name: 'api', dependencies: { express: '1' } },
+    'platform/packages/ui/package.json': { name: 'ui', peerDependencies: { next: '1' }, devDependencies: { next: '1' } },
+    'db/supabase/config.toml': 'project_id = "x"',
+    'legacy/build.gradle': "plugins { id 'org.springframework.boot' version '3' }",
+    'admin/requirements.txt': 'Django==5.0\n',
+  })));
+  assert.deepEqual(Object.fromEntries(Object.entries(projects).map(([key, value]) => [key, [value.kind, value.type]])), {
+    admin: ['app', 'web app or API'],
+    'db/supabase': ['app', 'backend'],
+    legacy: ['app', 'API'],
+    mobile: ['app', 'mobile app'],
+    platform: ['workspace', 'workspace root'],
+    'platform/apps/api': ['app', 'API'],
+    'platform/apps/web': ['app', 'web app'],
+    'platform/packages/ui': ['library', 'library or script'],
+  });
+  assert.equal(projects.mobile.repository, 'mobile');
+});
+
+test('merges native folders into a cross-platform app but keeps a nested web project', (t) => {
+  const projects = byPath(scan(createProduct(t, {
+    'app/package.json': { name: 'app', dependencies: { expo: '1' } },
+    'app/android/settings.gradle': '',
+    'app/android/app/build.gradle': "apply plugin: 'com.android.application'\nimplementation 'com.onesignal:OneSignal:5'",
+    'app/ios/Podfile': "pod 'Sentry'",
+    'app/web/package.json': { name: 'site', dependencies: { astro: '1' } },
+  })));
+  assert.deepEqual(Object.keys(projects), ['app', 'app/web']);
+  assert.deepEqual(projects.app.services.map((service) => service.name), ['OneSignal', 'Sentry']);
+});
+
+test('lists source with an unknown stack instead of dropping it', (t) => {
+  const projects = byPath(scan(createProduct(t, {
+    'deploy.sh': 'echo hi',
+    'package.json': { workspaces: ['apps/*'] },
+    'portal/index.php': '<?php $email = 1;',
+    'nested/.git/config': gitConfig('git@github.com:acme/nested.git'),
+    'nested/src/main.ex': 'x',
+    'apps/api/package.json': { dependencies: { koa: '1' } },
+    'apps/api/index.js': '',
+  })));
+  assert.equal(projects.portal.kind, 'unclassified');
+  assert.equal(projects.portal.personalData.status, 'likely');
+  assert.equal(projects.nested.kind, 'unclassified');
+  assert.equal(projects['apps/api'].kind, 'app');
+  assert.equal(projects['.'].kind, 'workspace');
+});
+
+test('reports references to code that is not in the folder', (t) => {
+  const { missing } = scan(createProduct(t, {
+    'web/.git/config': gitConfig('https://github.com/acme/web.git'),
+    'web/package.json': {
+      name: 'web',
+      dependencies: { next: '1', '@acme/gone': 'workspace:*', shared: 'file:../shared', here: 'file:../here', kit: 'github:acme/kit', self: 'acme/web' },
+    },
+    'here/package.json': { name: 'here' },
+    'web/.gitmodules': '[submodule "core"]\n\tpath = core\n\turl = x\n',
+    'web/docker-compose.yml': 'services:\n  api:\n    build: ../api\n  web:\n    build:\n      context: .\n',
+    'web/.github/workflows/e2e.yml': 'steps:\n  - with:\n      repository: acme/worker\n  - with:\n      repository: acme/web\n',
+  }));
+  assert.deepEqual(missing.map(({ type, reference }) => `${type}: ${reference}`).sort(), [
+    'Docker build folder: ../api',
+    'git dependency: acme/kit',
+    'git submodule: core',
+    'local package: shared',
+    'repository used in CI: acme/worker',
+    'workspace package: @acme/gone',
+  ]);
+});
+
+test('separates known services from unrecognised hosts', (t) => {
+  const { web } = byPath(scan(createProduct(t, {
+    'web/package.json': { dependencies: { next: '1', '@supabase/supabase-js': '2' } },
+    'web/a.ts': [
+      'fetch("https://api.acme.lk/v1/users?token=abc")',
+      'fetch("https://o1.ingest.sentry.io/1")',
+      'fetch("http://localhost:3000")',
+      '// https://example.com/docs',
+      'const base = process.env.BILLING_API_URL; const key = process.env.SECRET_KEY',
+    ].join('\n'),
+    'web/a.test.ts': 'fetch("https://only-in-tests.lk")',
+  })));
+  assert.deepEqual(web.services.map((service) => service.name), ['Sentry', 'Supabase']);
+  assert.deepEqual(web.unrecognisedHosts, [{ host: 'api.acme.lk', count: 1, evidence: [{ file: 'web/a.ts', line: 1 }] }]);
+  assert.deepEqual(web.endpointSettings.map((setting) => setting.name), ['BILLING_API_URL']);
+  assert.deepEqual(web.otherSettings, ['SECRET_KEY']);
+});
+
+test('hints at personal data and never claims there is none', (t) => {
+  const projects = byPath(scan(createProduct(t, {
+    'api/package.json': { dependencies: { express: '1' } },
+    'api/schema.sql': 'create table p (\n  date_of_birth date,\n  bloodGroup text,\n  guardianPhone text\n);',
+    'empty/package.json': { dependencies: { express: '1' } },
+    'empty/a.js': 'const children = props.children; const emailish = 1;',
+  })));
+  assert.deepEqual(projects.api.personalData.hints.map((hint) => hint.term), ['data about children', 'date of birth or age', 'health data', 'phone number']);
+  assert.equal(projects.empty.personalData.status, 'unknown');
+});
+
+test('never prints values, credentials or source lines', (t) => {
+  const root = createProduct(t, {
+    'api/.git/config': gitConfig('https://user:CANARY1@github.com/acme/api.git'),
+    'api/package.json': { dependencies: { express: '1', kit: 'git+https://CANARY2@github.com/acme/kit.git' } },
+    'api/.env': 'API_KEY=CANARY3\nBASE_URL=https://CANARY4.lk\nPEM="-----BEGIN\nCANARY5=\n-----END"\nLAST=1\n',
+    'api/db.ts': [
+      'const url = "postgres://admin:CANARY6@db.acme.lk:5432/x"',
+      'const odd = "postgres://CANARY7:pa/ss@db.acme.lk"',
+      'const email = "CANARY8@mail.lk"',
+      'fetch("https://hooks.slack.com/services/CANARY9")',
+    ].join('\n'),
+  });
+  const output = execFileSync(process.execPath, [SCRIPT, root], { encoding: 'utf8' });
+  assert.doesNotMatch(output, /canary/i);
+  assert.match(output, /db\.acme\.lk/);
+  assert.match(output, /"LAST"/);
+});
+
+test('changes nothing and does not leave the folder', (t) => {
+  const outside = createProduct(t, { 'package.json': { name: 'outside', dependencies: { express: '1' } } });
+  const root = createProduct(t, {
+    'app/package.json': { name: 'app', dependencies: { next: '1' } },
+    'app/node_modules/x/package.json': { name: 'x' },
+    'vendor/package.json': { name: 'vendor-portal' },
+    'broken/package.json': '{ nope',
+  });
+  symlinkSync(outside, path.join(root, 'linked'));
+  const snapshot = () => readdirSync(root, { recursive: true }).sort().map((name) => {
+    try { return `${name}:${statSync(path.join(root, name)).mtimeMs}`; } catch { return name; }
+  });
+  const before = snapshot();
+  const result = scan(root);
+  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(result.projects.map((project) => project.path), ['app', 'broken']);
+  assert.deepEqual(result.skipped.map(({ path: skippedPath }) => skippedPath), ['broken/package.json', 'linked', 'vendor']);
+});
+
+test('fails clearly on a missing folder', () => {
+  const result = spawnSync(process.execPath, [SCRIPT, '/no/such/folder'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /Could not scan/);
+});
+
+test('helpers', () => {
+  assert.deepEqual(readSettingNames('export A_B = 1\n# C=2\nD=').map(({ name }) => name), ['A_B', 'D']);
+  assert.equal(toRepositorySlug('git@github.com:Acme/App.git'), 'acme/app');
+  assert.equal(toRepositorySlug('https://x:y@github.com/acme/app'), 'acme/app');
+});
