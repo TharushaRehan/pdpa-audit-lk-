@@ -30,6 +30,8 @@ These apply throughout.
 | [references/legal-status.md](references/legal-status.md) | Before step 3 |
 | [references/duties.md](references/duties.md) | Before step 4 |
 | [references/transfers.md](references/transfers.md) | Before step 5 |
+| [references/stack-expo.md](references/stack-expo.md) | Before step 5, if any app uses Expo or React Native |
+| [references/stack-supabase.md](references/stack-supabase.md) | Before step 5, if any app uses Supabase |
 | [assets/questionnaire.md](assets/questionnaire.md) | Before step 4 |
 | [assets/findings.schema.json](assets/findings.schema.json) | Before step 7 |
 
@@ -161,7 +163,9 @@ Trace account deletion across all apps, not one at a time. For each overseas rec
 
 Work through every duty ID in [references/duties.md](references/duties.md) that applies to the role.
 
-First gather evidence from code and documents. Then ask the Part B questions in [assets/questionnaire.md](assets/questionnaire.md) that the evidence leaves open, following its instructions. Accept "don't know" as an answer. It leads to Can't verify.
+First gather evidence from code and documents. For Expo, React Native and Supabase, work through every section of the stack file. A match in a stack file is a place to look, not a finding. For other stacks, apply the "Check" items in duties.md, and say in the summary that there was no stack-specific guide.
+
+Then ask the Part B questions in [assets/questionnaire.md](assets/questionnaire.md) that the evidence leaves open, following its instructions. Accept "don't know" as an answer. It leads to Can't verify.
 
 ### Results
 

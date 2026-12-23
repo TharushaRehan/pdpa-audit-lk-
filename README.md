@@ -8,7 +8,7 @@ Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/reference
 
 ## Status
 
-In development and not yet published. The workflow, legal references, app scanner and PDF report are written. The stack-specific checks and installer are not.
+In development and not yet published. The workflow, legal references, app scanner, PDF report, and checks for Expo and Supabase are written. The installer is not. Apps on other stacks are audited with the general checks only.
 
 ## How it works
 

@@ -35,6 +35,7 @@ export const SERVICE_PACKAGES = [
   [/onesignal/i, 'OneSignal', 'messaging'],
   [/^expo-notifications$|expo-server-sdk/i, 'Expo push service', 'messaging'],
   [/^expo-updates$/i, 'Expo Updates', 'app updates'],
+  [/^expo-(insights|observe)$/i, 'Expo Insights or Observe', 'analytics'],
   [/twilio/i, 'Twilio', 'messaging'],
   [/sendgrid/i, 'SendGrid', 'email'],
   [/^resend$/i, 'Resend', 'email'],
