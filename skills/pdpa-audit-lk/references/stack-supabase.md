@@ -9,7 +9,7 @@ Use in steps 5 and 6 for any app that uses Supabase. Product facts were checked 
 - Migrations show what was written, not what is live. Tables, policies, buckets and settings can be changed in the dashboard. If there are no migrations, database findings are Can't verify unless the user provides a schema.
 - Do not connect to the project, run the Supabase CLI against it, or ask for a key. The user can run a check and share the result.
 - Read migrations in file name order. A later one can undo an earlier one.
-- Do not open or print `seed.sql`. It may hold real data. Use the seed command in step 1 of the skill to see its tables and columns. If it fills personal data, ask whether the records are real.
+- Never display the contents of `seed.sql`. It may hold real data. Use the seed command in step 1 of the skill to see its tables and columns. If it fills personal data, ask whether the records are real.
 
 ## Location (D26, D11.1)
 
@@ -56,7 +56,7 @@ grep -rnioE 'create +policy +("[^"]*"|[a-z0-9_]+)|using *\( *true *\)|with +chec
 A secret key or legacy `service_role` key bypasses every policy. It must stay on servers. A publishable or legacy `anon` key is meant to be public.
 
 ```sh
-grep -rlE 'sb_secret_|service_role|SUPABASE_(SECRET|SERVICE)' "<product>" --exclude-dir=node_modules --exclude-dir=.git
+grep -rlE 'sb_secret_|service_role|SUPABASE_(SECRET|SERVICE)' "<product>" --exclude-dir=node_modules --exclude-dir=.claude --exclude-dir=.agents --exclude-dir=.git
 ```
 
 For each file, decide whether the code runs in a browser or app. A match in a client, or a value rather than a setting name in a tracked file, is a Gap. Legacy keys are long tokens that do not show their role, so check which setting each client uses.
@@ -102,7 +102,7 @@ Daily backups are kept for 7 days on Pro, 14 on Team and up to 30 on Enterprise.
 Find what account deletion calls, then follow it through every table and app.
 
 ```sh
-grep -rnoE 'deleteUser|shouldSoftDelete|on +delete +(cascade|set +null|restrict|no +action)|storage\.from\([^)]*\)\.remove' "<product>" --include='*.ts' --include='*.tsx' --include='*.js' --include='*.sql' --exclude-dir=node_modules
+grep -rnoE 'deleteUser|shouldSoftDelete|on +delete +(cascade|set +null|restrict|no +action)|storage\.from\([^)]*\)\.remove' "<product>" --include='*.ts' --include='*.tsx' --include='*.js' --include='*.sql' --exclude-dir=node_modules --exclude-dir=.claude --exclude-dir=.agents
 ```
 
 | Look for | Meaning |

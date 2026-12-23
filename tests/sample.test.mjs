@@ -88,7 +88,11 @@ test('the answer key uses real duties, questions and files', () => {
 test('an audit that matches the answer key passes', () => {
   const product = createProduct();
   save(product, createAudit());
+  mkdirSync(path.join(product, '.claude/skills/pdpa-audit-lk'), { recursive: true });
+  writeFileSync(path.join(product, '.claude/skills/pdpa-audit-lk/SKILL.md'), 'installed');
   assert.deepEqual(listProblems(product), []);
+  writeFileSync(path.join(product, '.claude/settings.json'), '{}');
+  assert.deepEqual(listProblems(product), ['added outside pdpa-audit/: .claude/settings.json']);
 });
 
 test('every planted gap is reported when it is missed', () => {

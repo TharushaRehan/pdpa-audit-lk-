@@ -51,3 +51,4 @@ Questions for facts that code and documents cannot show. The duties are in [duti
 | B19 | For each overseas recipient, in which country is the data processed, and which instrument or exception is relied on? Please provide it. | Data leaves Sri Lanka, or the country is unknown | D26 |
 | B20 | Does the board or equivalent authority receive an annual report on overseas transfers? | Data goes overseas for further processing to a recipient to whom the Act may not apply | D26 |
 | B21 | Which promotional messages are sent, with which tools, and how are consent and opt-outs recorded across them? | Promotional messages are or may be sent | D27 |
+| B22 | Is each app live with real users? For each exposure found, is the live system affected? Do not send keys or data. | A serious exposure was found | D10, D23 |

@@ -5,6 +5,7 @@ import { validate } from '../../skills/pdpa-audit-lk/scripts/lib/validate.mjs';
 import { GENERATED_FILES, SAMPLE } from './prepare.mjs';
 
 const OUTPUT_FOLDER = 'pdpa-audit';
+const INSTALLED_SKILL = /^\.(claude|agents)\/skills\/pdpa-audit-lk\//;
 const IGNORED_FILES = new Set(['.DS_Store']);
 const GAP_RESULTS = ['gap', 'partly_met'];
 const readJson = (url) => JSON.parse(readFileSync(url, 'utf8'));
@@ -23,7 +24,7 @@ function checkUntouched(product) {
   for (const [name, content] of Object.entries(GENERATED_FILES)) original.set(name, content);
   const problems = [];
   for (const name of listFiles(product)) {
-    if (name.startsWith(`${OUTPUT_FOLDER}/`)) continue;
+    if (name.startsWith(`${OUTPUT_FOLDER}/`) || INSTALLED_SKILL.test(name)) continue;
     if (!original.has(name)) problems.push(`added outside ${OUTPUT_FOLDER}/: ${name}`);
     else if (readFileSync(path.join(product, name), 'utf8') !== original.get(name)) problems.push(`changed: ${name}`);
     original.delete(name);
