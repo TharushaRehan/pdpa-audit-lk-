@@ -7,3 +7,5 @@ pdpa-audit/
 /legal/
 /PLAN.md
 !.env.example
+.claude/skills/
+/review/*.docx

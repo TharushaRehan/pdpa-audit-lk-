@@ -2,7 +2,7 @@
 
 An agent skill that checks a software product against Sri Lanka's Personal Data Protection Act, No. 9 of 2022, as amended by Act No. 22 of 2025.
 
-It produces a gap assessment. It does not certify compliance and is not legal advice. The duty list has not yet been reviewed by a lawyer.
+It produces a gap assessment. It does not certify compliance and is not legal advice. The duty list has not yet been [reviewed by a lawyer](review/README.md).
 
 Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/references/legal-status.md) for which parts of the Act are in force.
 

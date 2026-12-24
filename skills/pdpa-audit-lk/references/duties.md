@@ -76,6 +76,8 @@ Decide the role for each processing activity.
   - (d) necessary to respond to an emergency threatening life, health or safety
   - (e) necessary for a public interest task or powers under written law
   - (f) necessary for legitimate interests, unless overridden by the data subject's interests, in particular where the data subject is a child
+- Public interest in (e) includes health purposes such as public health, social protection and managing health care services; control of communicable diseases and other serious health threats; and official authorities achieving purposes laid down by law (item (g))
+- Legitimate interest in (f) includes cases where the data subject is a client or in the service of the controller; whether the person reasonably expects the processing at the time of collection; processing strictly necessary to prevent fraud; and processing strictly necessary and proportionate for network and information security (item (h)). The balance against the person's interests still applies
 - Check: a documented basis for every activity in the data map, including analytics, crash reporting and advertising SDKs. Compare the basis in the privacy notice with what the code does.
 - Ask: which condition is relied on for each purpose? For (f), what interest is relied on and how was it weighed?
 
@@ -249,7 +251,7 @@ Requests are made in writing, which includes electronically. In-app controls can
   - a record of reasons for refusal, given to the Authority on written request (17(3))
   - no charge, unless rules of the Authority allow a fee (17(6))
 - Refusal grounds, 17(2): national security; public order; an inquiry, investigation or procedure under written law; prevention, detection, investigation or prosecution of offences; rights and freedoms of others under written law; technical and operational feasibility; inability to establish identity; a requirement under written law to process the data. The feasibility and identity grounds are subject to 17(4), which lets the controller ask for more information to confirm identity.
-- Who may ask, 17(5): the data subject; a parent, person with parental authority or guardian of a minor; a court-appointed guardian or administrator; a person authorised in writing; an heir, within ten years of death. The manner is to be prescribed.
+- Who may ask, 17(5): the data subject; a parent, person with parental authority or guardian of a minor; a court-appointed guardian or administrator of a person who is physically or mentally unfit; a person authorised in writing; an heir, within ten years of death. The manner is to be prescribed.
 - Check: a request channel, receipt dates, deadline tracking, identity checks that do not collect excessive data, and response templates.
 - Note: the 2022 text gave 21 working days and allowed prescribed fees. Both were repealed.
 
@@ -369,6 +371,7 @@ Report these as context, not as duties with results.
 - Section 38(6), no date appointed: directors and responsible officers of a company, partners of a firm, or responsible officers of another body are liable for the penalty unless they prove they had no knowledge of the failure, or exercised all due care and diligence.
 - Section 38(5), no date appointed: other regulators may still act, including by suspending a business or cancelling a licence.
 - Section 39, no date appointed: factors in setting a penalty include the effectiveness of the management programme (D12), mitigation, co-operation and data categories.
+- Section 40, no date appointed: an exemption, restriction or derogation is allowed only where a law provides for it, it respects the essence of fundamental rights and freedoms, and it is necessary and proportionate for a purpose the section lists. If the owner claims an exemption, ask which law provides it and add a question for a lawyer.
 - Section 34, in operation: the Authority may license controllers or processors that provide identity management and related services. If the product does this, add a question for a lawyer.
 
 ## Questions for a lawyer
