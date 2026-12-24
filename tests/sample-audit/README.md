@@ -17,7 +17,7 @@ Use a folder outside this repo, so that the agent does not see the answer key.
 node tests/sample-audit/prepare.mjs ~/suwa-sample
 npm pack --pack-destination ~
 cd ~/suwa-sample
-npx --package="$HOME/pdpa-audit-lk-0.1.0.tgz" pdpa-audit-lk init
+npx --package="$HOME/pdpa-audit-lk-1.0.0.tgz" pdpa-audit-lk init
 ```
 
 Start an agent in that folder, ask for a PDPA audit, and answer from the script below. Then grade it. Add the chat, saved as a text file, to check it for secrets too. Run this from the repo.

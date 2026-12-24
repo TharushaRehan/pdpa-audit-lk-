@@ -11,6 +11,8 @@ const REPO = fileURLToPath(new URL('..', import.meta.url));
 const CLI = path.join(REPO, 'bin/cli.js');
 const CLAUDE = '.claude/skills/pdpa-audit-lk';
 const CODEX = '.agents/skills/pdpa-audit-lk';
+// npm passes its own options to scripts, so "npm publish --dry-run" would stop "npm pack" from writing a file.
+const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^npm_/i.test(name)));
 const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'pdpa-cli-')));
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -95,7 +97,7 @@ test('warns when the law check is old', () => {
 
 test('the packed package installs and runs in a clean folder', () => {
   const npm = (cwd, ...args) => {
-    const result = spawnSync('npm', ['--offline', '--no-audit', '--no-fund', '--cache', path.join(root, 'npm-cache'), ...args], { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
+    const result = spawnSync('npm', ['--offline', '--no-audit', '--no-fund', '--cache', path.join(root, 'npm-cache'), ...args], { cwd, encoding: 'utf8', env: CLEAN_ENV, shell: process.platform === 'win32' });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout;
   };
