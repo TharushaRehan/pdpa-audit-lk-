@@ -211,7 +211,7 @@ Open each cited line and check it says what the finding claims. Remove or correc
 
 Write to `pdpa-audit/<YYYY-MM-DD>/findings.json`. If that folder exists, use `<YYYY-MM-DD>-2`, and so on. Never overwrite an earlier report.
 
-The JSON is the source of truth, and the PDF is rendered from it. Its format is [assets/findings.schema.json](assets/findings.schema.json). Read the schema before writing. `skillVersion` is `0.1.0`.
+The JSON is the source of truth, and the PDF is rendered from it. Its format is [assets/findings.schema.json](assets/findings.schema.json). Read the schema before writing. `skillVersion` is `1.0.0`.
 
 - Include every duty ID in duties.md once, including those that do not apply to the owner's role, which are `not_applicable`.
 - `D11.1` needs a result for each item (a) to (m), and `D12` for each item (a) to (h).

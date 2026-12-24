@@ -8,7 +8,7 @@ Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/reference
 
 ## Status
 
-In development and not yet published to npm, so the `npx` commands below do not work yet. Tested on a made-up product and on one real product that is still in development. Expo and Supabase have their own checks. Apps on other stacks are audited with the general checks only.
+First release. The version number does not mean that the duties have had legal review: no lawyer has checked them yet, and they may change when one does. Tested on a made-up product and on one real product that is still in development, on macOS only. Expo and Supabase have their own checks. Apps on other stacks are audited with the general checks only.
 
 ## Install
 
@@ -26,9 +26,17 @@ npx pdpa-audit-lk init
 | `--global` | Installs in your home folder, for every project |
 | `--force` | Replaces a different version or an edited copy |
 
-The installer copies the skill and changes nothing else. To remove the skill, delete its `pdpa-audit-lk` folder.
+The installer copies the skill and changes nothing else. Then start a new agent session in that folder and ask: "Run a PDPA audit of this product."
 
-Then start a new agent session in that folder and ask for a PDPA audit.
+The agent reads the product's source code, so use it only where you are allowed to share that code with your agent's provider.
+
+To update, run this. It replaces the installed copy, including any edits you made to it:
+
+```sh
+npx pdpa-audit-lk@latest init --force
+```
+
+To remove the skill, delete its `pdpa-audit-lk` folder.
 
 ## How it works
 

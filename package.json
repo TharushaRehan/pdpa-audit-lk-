@@ -1,6 +1,6 @@
 {
   "name": "pdpa-audit-lk",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Agent skill that checks a software product against Sri Lanka's Personal Data Protection Act, No. 9 of 2022, as amended, and reports the gaps.",
   "keywords": [
     "pdpa",
@@ -9,7 +9,8 @@
     "data-protection",
     "audit",
     "agent-skill",
-    "claude-code"
+    "claude-code",
+    "codex"
   ],
   "license": "MIT",
   "author": "Tharusha Perera",
@@ -30,7 +31,8 @@
   },
   "scripts": {
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "review": "node review/build-review.mjs"
+    "review": "node review/build-review.mjs",
+    "prepublishOnly": "npm test"
   },
   "files": [
     "bin/",

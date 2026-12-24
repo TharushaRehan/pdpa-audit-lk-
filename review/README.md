@@ -1,6 +1,6 @@
 # Legal review
 
-The duty list needs review by a lawyer qualified in Sri Lanka before version 1.0. Until then the package stays at 0.x, and the README says that no lawyer has reviewed it.
+The duty list needs review by a lawyer qualified in Sri Lanka. Version 1.0.0 was prepared before that review. Until it is done, the README must say that no lawyer has reviewed the list.
 
 ## Prepare the form
 
