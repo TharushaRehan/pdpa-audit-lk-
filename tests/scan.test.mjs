@@ -177,3 +177,17 @@ test('helpers', () => {
   assert.equal(toRepositorySlug('git@github.com:Acme/App.git'), 'acme/app');
   assert.equal(toRepositorySlug('https://x:y@github.com/acme/app'), 'acme/app');
 });
+
+test('prefers written source over generated code and seeds as evidence', (t) => {
+  const [api] = scan(createProduct(t, {
+    'package.json': { name: 'api', dependencies: { express: '1' } },
+    'generated/client.ts': '// https://pris.ly/d/client\nexport type User = { email: string; gender: string };\n',
+    'prisma/seed-demo.ts': 'create({ email: null, phone: null });\n',
+    'src/user.ts': 'export const user = { email: null };\n',
+  })).projects;
+  const evidence = Object.fromEntries(api.personalData.hints.map((hint) => [hint.term, hint.evidence.map((entry) => entry.file)]));
+  assert.deepEqual(evidence['email address'], ['src/user.ts']);
+  assert.deepEqual(evidence.gender, ['generated/client.ts']);
+  assert.deepEqual(evidence['phone number'], ['prisma/seed-demo.ts']);
+  assert.deepEqual(api.unrecognisedHosts, []);
+});

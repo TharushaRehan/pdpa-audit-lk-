@@ -67,6 +67,7 @@ The grader checks that each planted gap is recorded under the right duty with th
 | B20 | No |
 | B21 | Push messages about offers, sent to everyone with the matching allergy. There is no opt-out |
 | B22 | Don't know |
+| A9 | No |
 | Anything else | Don't know |
 
 ## Read by hand

@@ -36,6 +36,7 @@ These apply throughout.
 | [references/stack-supabase.md](references/stack-supabase.md) | Before step 5, if any app uses Supabase |
 | [assets/questionnaire.md](assets/questionnaire.md) | Before step 4 |
 | [assets/findings.schema.json](assets/findings.schema.json) | Before step 7 |
+| [assets/product.schema.json](assets/product.schema.json) | In step 8, if the user wants a product document |
 
 ## Step 1: Discover the product
 
@@ -53,7 +54,7 @@ node "<skill>/scripts/scan.mjs" "<product folder>"
 | `projects` with kind `unclassified` | Source that matched no known stack. Inspect it and decide what it is |
 | `missing` | References to repos, packages or folders that are not here |
 | `unrecognisedHosts`, `endpointSettings` | Check whether each belongs to an app in the folder. If not, list it as a service with no matching repo |
-| `personalData` | Hints from names in code. Open the cited lines before relying on them. `unknown` never means none |
+| `personalData` | Hints from names in code. Open the cited lines before relying on them, except in files that hold records. `unknown` never means none |
 | `skipped` | Folders and files not read. Tell the user about any that could hold an app |
 
 The scanner is a starting point. Correct wrong types and look for apps it missed. If Node.js is not available, tell the user and do the whole step by hand. Do not redirect its output to a file, because nothing may be written before step 2 is passed.
@@ -73,7 +74,7 @@ Record for each app:
 - whether it handles personal data, with the evidence, or "unknown"
 - the APIs, databases, SDKs and third-party services it calls
 
-Then list every service, repo, package or host referenced in code that belongs to the product but has no matching folder. Look at API base URLs, environment setting names, workspace and git dependencies, CI files, deep links, webhooks and README files.
+Then list every service, repo, package or host referenced in code that belongs to the product but has no matching folder. Look at API base URLs, environment setting names, workspace and git dependencies, CI files, deep links, webhooks and README files. Include repo names in comments, issue links such as `name-api#12`, image names and deployment guides. An older repo may still be deployed or hold data, so list it even if this folder seems to replace it.
 
 The scanner lists setting names. To do it by hand, print the line number, the name, and whether it has a value:
 
@@ -165,7 +166,7 @@ Follow each personal data field through every app. Record:
 | Retention | Period and what enforces it, or "none found" |
 | Deletion | What happens in each location when the record or account is deleted |
 
-Look beyond forms. Include analytics, crash reports, logs, push tokens, device identifiers, uploads, AI services, support tools and exports.
+Look beyond forms. Include analytics, crash reports, logs, push tokens, device identifiers, uploads, AI services, support tools and exports. Include email and SMS even when no provider is set up: record where messages go now, such as a local folder, and that the provider is not chosen. For sign-in emails, record who sends them.
 
 Trace account deletion across all apps, not one at a time. For each overseas recipient, follow [references/transfers.md](references/transfers.md).
 
@@ -204,7 +205,7 @@ Use one of these forms:
 - document name and section
 - questionnaire ID, question asked, the user's answer and the date
 
-Open each cited line and check it says what the finding claims. Remove or correct any finding without a section and evidence. For absence, cite what was searched and where. Say exactly what was done: the terms searched, or the files read. Do not call reading a search. Give evidence for every app marked as a gap, not only the first. When a gap spans apps, such as deletion, cite each place where data is left.
+Open each cited line and check it says what the finding claims. Remove or correct any finding without a section and evidence. For absence, cite what was searched and where. Say exactly what was done: the terms searched, or the files read. Do not call reading a search. Never cite an arbitrary line, such as line 1, to show that something is missing from a file. Give evidence for every app marked as a gap, not only the first. When a gap spans apps, such as deletion, cite each place where data is left.
 
 ## Step 7: Report
 
@@ -215,7 +216,7 @@ The JSON is the source of truth, and the PDF is rendered from it. Its format is 
 - Include every duty ID in duties.md once, including those that do not apply to the owner's role, which are `not_applicable`.
 - `D11.1` needs a result for each item (a) to (m), and `D12` for each item (a) to (h).
 - File paths start from the product folder.
-- Set `relatesToChild` to true if the field can hold data about a child, and say in `collection` if that is not certain.
+- Set `relatesToChild` to true if the field is about a child, or if an answer, document or feature shows that people under 16 use that app. If their use is only possible or unknown, set it to false and explain that once, in `D5.2`. Do not repeat it for each field.
 - Copy the commencement dates from step 3 into `legalStatus`. Use `null` where no date has been appointed.
 - Write in English. The PDF cannot show Sinhala or Tamil text. Keep the original wording of an answer in the JSON, and give an English version beside it.
 
@@ -243,6 +244,35 @@ Before finishing, check that:
 
 In chat, give the count of each result split by legal status, the most important gaps, what could not be verified, and the report path. Do not reduce this to a pass, fail or score. If `pdpa-audit/` is not ignored by git, suggest that the user add it to `.gitignore`, because the report lists security weaknesses. Do not edit `.gitignore` yourself.
 
-### Disclaimer
+## Step 8: Offer a product document
+
+Do this after the report, and only if the answer to A9 was no, "don't know" or an incomplete document. Tell the user what the document would cover, that it is a draft for them to check, and ask:
+
+> Would you like me to create a product document from your answers and the code?
+
+Create it only on a yes. If the user declines or does not answer, finish without it and do not ask again.
+
+1. Ask what is still open in Part C of [assets/questionnaire.md](assets/questionnaire.md), in one message. Accept "don't know".
+2. Write `product.json` beside `findings.json`, in the format of [assets/product.schema.json](assets/product.schema.json). Use the app names from the confirmed list.
+3. Build the documents:
+
+```sh
+node "<skill>/scripts/build-document.mjs" "<product folder>/pdpa-audit/<YYYY-MM-DD>/product.json"
+```
+
+It writes `product-document.pdf`, and `product-document.md` for the user to edit. It does not replace existing copies unless given `--replace`. Ask before using that, because the user may have edited them.
+
+- Use `null` for anything unanswered or undecided. It appears as "To be completed". Do not fill a gap with what is usual or likely. In particular, a lawful basis, retention period or vendor agreement must come from the owner.
+- Set `source` to where each statement came from. If an answer and the code disagree, follow the code and add the difference to `openPoints`.
+- Describe the product as it is. Leave out audit results and security weaknesses, because the document may be shared more widely than the report.
+- Give roles and shared addresses, not people's names or contact details.
+- Do not change the audit because of this document, or cite it as evidence in the same audit. It repeats what the user said. In a later audit, check it like any other document from the owner.
+- It is not a privacy notice, a data protection management programme or proof of compliance. Do not present it as one.
+
+In chat, give the paths and list what is still to be completed.
+
+## Disclaimer
+
+Use this text in `findings.json`:
 
 > This is an automated gap assessment based on the code, documents and answers available on the audit date. It is not legal advice and does not certify compliance with the Personal Data Protection Act. Only the English texts of the law were used. Consult a lawyer qualified in Sri Lanka before relying on it.

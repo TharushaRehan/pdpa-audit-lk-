@@ -25,6 +25,8 @@ const KIND_ORDER = ['app', 'workspace', 'infrastructure', 'library'];
 
 const ENV_FILE = /^\.env(\..+)?$|^\.envrc$|.\.env$/;
 const TEST_FILE = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures)\/|\.(test|spec|stories)\.[^/]+$/;
+const GENERATED_FILE = /(^|\/)(__generated__|generated)\/|\.(generated|g|gen)\.[^/]+$/;
+const RECORD_FILE = /(^|\/)seeds?\/|(^|[/._-])(seed|seeds|seeder|dump)([._-][^/]*)?\.[^/.]+$/i;
 const LOCK_FILE = /(^|[-.])lock(\.|$)|^npm-shrinkwrap\.json$|\.lockb?$/;
 const COMPOSE_FILE = /^(docker-)?compose([\w.-]*)\.ya?ml$/;
 const CI_FILE = /(^|\/)(\.github\/workflows\/[^/]+|\.circleci\/config|\.gitlab-ci|bitbucket-pipelines|azure-pipelines)\.ya?ml$/;
@@ -224,7 +226,7 @@ export function readSettingNames(text) {
   return names;
 }
 
-function scanSource(unit, file, text) {
+function scanSource(unit, file, text, knownTerms = new Set()) {
   const extension = path.posix.extname(file).toLowerCase();
   const isSource = SOURCE_EXTENSIONS.has(extension);
   const isManifest = Boolean(findParser(path.posix.basename(file)));
@@ -244,7 +246,7 @@ function scanSource(unit, file, text) {
     for (const match of line.matchAll(ENV_USE)) addEvidence(unit.settings, match[1] ?? match[2] ?? match[3], evidence);
     const words = splitIdentifiers(line);
     for (const [term, category, pattern] of PERSONAL_DATA_TERMS) {
-      if (pattern.test(words)) addEvidence(unit.personalData, term, evidence, { category });
+      if (!knownTerms.has(term) && pattern.test(words)) addEvidence(unit.personalData, term, evidence, { category });
     }
   });
 }
@@ -357,6 +359,7 @@ export function scan(target) {
   const prepare = (unit) => Object.assign(unit, { hosts: new Map(), settings: new Map(), personalData: new Map() });
   units.forEach(prepare);
   const detected = [...units];
+  const secondary = [];
 
   for (const [, { files }] of directories) {
     for (const [name, file] of files) {
@@ -374,9 +377,14 @@ export function scan(target) {
       const text = read(file);
       if (text === null) continue;
       if (isEnv) readSettingNames(text).forEach(({ name: setting, line }) => addEvidence(unit.settings, setting, { file, line }));
+      else if (GENERATED_FILE.test(file) || RECORD_FILE.test(file)) secondary.push({ unit, file, text });
       else scanSource(unit, file, text);
     }
   }
+
+  // Generated code repeats other source, and seed files may hold real records, so both only add what is missing elsewhere.
+  const sourceTerms = new Map(units.map((unit) => [unit, new Set(unit.personalData.keys())]));
+  for (const { unit, file, text } of secondary) scanSource(unit, file, text, sourceTerms.get(unit));
 
   const describe = (unit) => {
     const personalData = toList(unit.personalData, 'term');
@@ -406,6 +414,7 @@ export function scan(target) {
     notes: [
       'Personal data hints come from names in code. "unknown" does not mean none.',
       'Hosts and personal data are not read from tests or fixtures.',
+      'Personal data in generated code, seeds and dumps is listed only if it was not found elsewhere. Do not display lines from seeds or dumps.',
       `Folders with these names are skipped: ${[...SKIPPED_DIRS].join(', ')}. Hidden folders are skipped too, except CI.`,
       'Unrecognised hosts and endpoint settings may point to an app that is not in this folder.',
     ],

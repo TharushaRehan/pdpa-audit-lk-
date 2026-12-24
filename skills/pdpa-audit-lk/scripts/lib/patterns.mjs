@@ -114,6 +114,7 @@ export const SERVICE_HOSTS = [
 
 // Documentation, schema and package hosts, which receive no product data.
 export const IGNORED_HOSTS = [
+  'pris.ly', 'prisma.io',
   'example.com', 'example.org', 'example.net', 'w3.org', 'schema.org', 'json-schema.org',
   'schemastore.org', 'schemas.android.com', 'schemas.microsoft.com', 'schemas.xmlsoap.org',
   'maven.apache.org', 'apache.org', 'www.apple.com', 'npmjs.com', 'npmjs.org', 'pypi.org',
