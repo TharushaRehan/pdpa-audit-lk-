@@ -1,9 +1,20 @@
 import { PDFDocument, PDFHexString, PDFName, PDFNumber, rgb, StandardFonts } from '../vendor/pdf-lib.min.mjs';
 
 const PAGE = { width: 595.28, height: 841.89 };
-const MARGIN = { top: 56, bottom: 60, side: 50 };
+const MARGIN = { top: 76, bottom: 64, side: 56 };
+const HEADER_Y = PAGE.height - 42;
+const FOOTER_Y = 34;
 const LINE_HEIGHT = 1.38;
 const CELL_PADDING = 5;
+const HEADINGS = {
+  1: { size: 18, before: 26, after: 12 },
+  2: { size: 13, before: 14, after: 5 },
+  3: { size: 10.5, before: 8, after: 4 },
+};
+const CONTENTS_STYLES = {
+  1: { size: 10.5, bold: true, indent: 0, before: 8 },
+  2: { size: 9.5, bold: false, indent: 16, before: 0 },
+};
 
 export const CONTENT_WIDTH = PAGE.width - MARGIN.side * 2;
 
@@ -11,7 +22,8 @@ export const COLOURS = {
   text: rgb(0.11, 0.13, 0.16),
   muted: rgb(0.36, 0.4, 0.45),
   rule: rgb(0.82, 0.84, 0.87),
-  header: rgb(0.94, 0.95, 0.96),
+  accent: rgb(0.1, 0.2, 0.36),
+  white: rgb(1, 1, 1),
   notice: rgb(1, 0.96, 0.88),
   noticeEdge: rgb(0.72, 0.42, 0),
 };
@@ -30,7 +42,7 @@ function findFittingLength(word, width, measure) {
 }
 
 export class PdfWriter {
-  static async create({ title, date, footer }) {
+  static async create({ title, date, header, footer }) {
     const writer = new PdfWriter();
     writer.document = await PDFDocument.create();
     writer.fonts = {
@@ -38,8 +50,13 @@ export class PdfWriter {
       bold: await writer.document.embedFont(StandardFonts.HelveticaBold),
     };
     writer.supported = new Set(writer.fonts.regular.getCharacterSet());
+    writer.header = header;
     writer.footer = footer;
     writer.bookmarks = [];
+    writer.contents = [];
+    writer.numbers = [0, 0];
+    writer.coverPages = 0;
+    writer.insertAt = null;
     writer.replacedCharacters = false;
     writer.document.setTitle(title, { showInWindowTitleBar: true });
     writer.document.setLanguage('en');
@@ -52,7 +69,8 @@ export class PdfWriter {
   }
 
   addPage() {
-    this.page = this.document.addPage([PAGE.width, PAGE.height]);
+    const size = [PAGE.width, PAGE.height];
+    this.page = this.insertAt === null ? this.document.addPage(size) : this.document.insertPage(this.insertAt++, size);
     this.y = PAGE.height - MARGIN.top;
   }
 
@@ -118,22 +136,75 @@ export class PdfWriter {
     this.space(after);
   }
 
-  heading(value, { level = 1, bookmark = level === 1, keepWith = 90 } = {}) {
-    const size = level === 1 ? 16 : level === 2 ? 12 : 10.5;
-    this.space(level === 1 ? 20 : 10);
-    this.ensureSpace(size + keepWith);
-    if (bookmark) this.bookmarks.push({ title: this.clean(value), page: this.page, y: this.y + 6 });
-    this.text(value, { size, bold: true, after: level === 1 ? 8 : 4 });
+  nextNumber(level) {
+    if (level === 1) this.numbers = [this.numbers[0] + 1, 0];
+    else this.numbers[1] += 1;
+    return level === 1 ? `${this.numbers[0]}` : this.numbers.join('.');
   }
 
-  bullets(values, options = {}) {
-    const { size = 9.5, colour = COLOURS.text } = options;
-    for (const value of values) {
-      this.ensureSpace(size * LINE_HEIGHT);
-      this.drawLine('\u2022', MARGIN.side + 4, { font: this.fonts.regular, size, colour });
-      this.text(value, { size, colour, indent: 16, after: 2 });
+  // Levels 1 and 2 are numbered and listed in the contents.
+  heading(value, { level = 1, numbered = level < 3, keepWith = level === 1 ? 170 : 90 } = {}) {
+    const { size, before, after } = HEADINGS[level];
+    const title = numbered ? `${this.nextNumber(level)}  ${value}` : value;
+    this.space(before);
+    this.ensureSpace(size + keepWith);
+    const target = { title: this.clean(title), level, page: this.page, y: this.y + 6 };
+    if (level === 1) this.bookmarks.push(target);
+    if (level < 3) this.contents.push(target);
+    this.text(title, { size, bold: true, colour: level === 3 ? COLOURS.text : COLOURS.accent, after: level === 1 ? 4 : after });
+    if (level === 1) {
+      this.page.drawRectangle({ x: MARGIN.side, y: this.y, width: CONTENT_WIDTH, height: 1, color: COLOURS.accent });
+      this.space(after);
     }
+  }
+
+  // The first page: title, product and a table of document details.
+  cover({ title, subtitle, details }) {
+    this.page.drawRectangle({ x: 0, y: PAGE.height - 14, width: PAGE.width, height: 14, color: COLOURS.accent });
+    this.y -= 90;
+    this.text(title, { size: 28, bold: true, colour: COLOURS.accent, after: 6 });
+    this.text(subtitle, { size: 16, colour: COLOURS.muted, after: 26 });
+    this.table([['Document details', 1.2], ['', 3]], details.map(([label, value]) => [{ text: label, bold: true }, value]), { size: 9.5 });
+  }
+
+  // Call once the cover is complete. The contents page is placed after it.
+  endCover() {
+    this.coverPages = this.document.getPageCount();
+    this.addPage();
+  }
+
+  // A coloured label with plain text after it, on one line.
+  badge(label, colour, detail) {
+    const size = 9;
+    const height = 16;
+    const width = this.fonts.bold.widthOfTextAtSize(label, size) + 14;
+    this.ensureSpace(height + 8);
+    this.page.drawRectangle({ x: MARGIN.side, y: this.y - height, width, height, color: colour });
+    const top = this.y;
+    this.y = top - 4;
+    this.drawLine(label, MARGIN.side + 7, { font: this.fonts.bold, size, colour: COLOURS.white });
+    this.y = top - 4;
+    const [text] = this.wrap(detail, this.fonts.regular, size, CONTENT_WIDTH - width - 10);
+    this.drawLine(text, MARGIN.side + width + 10, { font: this.fonts.regular, size, colour: COLOURS.muted });
+    this.y = top - height;
+    this.space(8);
+  }
+
+  list(values, getMarker, { size = 9.5, colour = COLOURS.text, indent = 16 } = {}) {
+    values.forEach((value, index) => {
+      this.ensureSpace(size * LINE_HEIGHT);
+      this.drawLine(getMarker(index), MARGIN.side + 4, { font: this.fonts.regular, size, colour });
+      this.text(value, { size, colour, indent, after: 2 });
+    });
     this.space(5);
+  }
+
+  bullets(values, options) {
+    this.list(values, () => '\u2022', options);
+  }
+
+  steps(values) {
+    this.list(values, (index) => `${index + 1}.`, { indent: 22 });
   }
 
   notice(title, body) {
@@ -167,7 +238,7 @@ export class PdfWriter {
     const widths = columns.map(([, share]) => (share / total) * CONTENT_WIDTH);
     const lineHeight = size * LINE_HEIGHT;
     const prepare = (cells, header = false) => cells.map((cell, index) => {
-      const { text, bold = header, colour = COLOURS.text } = typeof cell === 'object' && cell !== null ? cell : { text: cell };
+      const { text, bold = header, colour = header ? COLOURS.white : COLOURS.text } = typeof cell === 'object' && cell !== null ? cell : { text: cell };
       const font = bold ? this.fonts.bold : this.fonts.regular;
       return { font, colour, lines: this.wrap(text ?? '', font, size, widths[index] - CELL_PADDING * 2) };
     });
@@ -196,12 +267,12 @@ export class PdfWriter {
     const available = () => this.y - MARGIN.bottom;
     const startPage = () => {
       this.addPage();
-      draw(header, COLOURS.header);
+      draw(header, COLOURS.accent);
     };
 
     const prepared = rows.map((cells) => prepare(cells));
     if (prepared.length > 0) this.ensureSpace(heightOf(header) + Math.min(heightOf(prepared[0]), fullPage / 2));
-    draw(header, COLOURS.header);
+    draw(header, COLOURS.accent);
     for (let row of prepared) {
       if (heightOf(row) > available() && heightOf(row) <= fullPage) startPage();
       while (heightOf(row) > available()) {
@@ -215,6 +286,42 @@ export class PdfWriter {
       draw(row);
     }
     this.space(12);
+  }
+
+  writeContents() {
+    const listed = this.contents;
+    this.insertAt = this.coverPages;
+    this.addPage();
+    this.text('Contents', { size: HEADINGS[1].size, bold: true, colour: COLOURS.accent, after: 8 });
+    const lines = listed.map((target) => {
+      const { size, before, bold, indent } = CONTENTS_STYLES[target.level];
+      this.space(before);
+      this.ensureSpace(size * LINE_HEIGHT);
+      const line = { target, page: this.page, y: this.y - size, size, x: MARGIN.side + indent, font: bold ? this.fonts.bold : this.fonts.regular };
+      this.y -= size * LINE_HEIGHT;
+      return line;
+    });
+    // Page numbers are known only once every contents page exists.
+    const numbers = new Map(this.document.getPages().map((page, index) => [page.ref, index + 1]));
+    const right = MARGIN.side + CONTENT_WIDTH;
+    for (const { target, page, y, size, x, font } of lines) {
+      const number = String(numbers.get(target.page.ref));
+      const numberX = right - font.widthOfTextAtSize(number, size);
+      const [title] = this.wrap(target.title, font, size, numberX - x - 20);
+      page.drawText(title, { x, y, size, font, color: COLOURS.text });
+      page.drawText(number, { x: numberX, y, size, font, color: COLOURS.text });
+      const start = x + font.widthOfTextAtSize(title, size) + 6;
+      page.drawLine({ start: { x: start, y: y + 1 }, end: { x: numberX - 6, y: y + 1 }, thickness: 0.5, color: COLOURS.rule });
+      const { context } = this.document;
+      page.node.addAnnot(context.register(context.obj({
+        Type: 'Annot',
+        Subtype: 'Link',
+        Rect: [x, y - 3, right, y + size],
+        Border: [0, 0, 0],
+        Dest: [target.page.ref, PDFName.of('XYZ'), null, PDFNumber.of(target.y), null],
+      })));
+    }
+    this.insertAt = null;
   }
 
   addBookmarks() {
@@ -238,14 +345,24 @@ export class PdfWriter {
   }
 
   async finish() {
+    this.writeContents();
     const pages = this.document.getPages();
     const size = 8;
     const font = this.fonts.regular;
-    const footer = this.wrap(this.footer, font, size, CONTENT_WIDTH - 80)[0];
+    const [header] = this.wrap(this.header, font, size, CONTENT_WIDTH);
+    const [footer] = this.wrap(this.footer, font, size, CONTENT_WIDTH - 80);
+    const right = PAGE.width - MARGIN.side;
     pages.forEach((page, index) => {
       const number = `Page ${index + 1} of ${pages.length}`;
-      page.drawText(footer, { x: MARGIN.side, y: 32, size, font, color: COLOURS.muted });
-      page.drawText(number, { x: PAGE.width - MARGIN.side - font.widthOfTextAtSize(number, size), y: 32, size, font, color: COLOURS.muted });
+      const style = { size, font, color: COLOURS.muted };
+      const rule = (y) => page.drawLine({ start: { x: MARGIN.side, y }, end: { x: right, y }, thickness: 0.5, color: COLOURS.rule });
+      if (index >= this.coverPages) {
+        page.drawText(header, { x: MARGIN.side, y: HEADER_Y, ...style });
+        rule(HEADER_Y - 7);
+      }
+      rule(FOOTER_Y + 14);
+      page.drawText(footer, { x: MARGIN.side, y: FOOTER_Y, ...style });
+      page.drawText(number, { x: right - font.widthOfTextAtSize(number, size), y: FOOTER_Y, ...style });
     });
     this.addBookmarks();
     return this.document.save();

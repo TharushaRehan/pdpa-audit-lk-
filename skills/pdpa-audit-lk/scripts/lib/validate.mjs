@@ -29,7 +29,7 @@ const typeOf = (value) => {
   return Number.isInteger(value) ? 'integer' : typeof value;
 };
 
-// Supports only the JSON Schema keywords that findings.schema.json uses.
+// Supports only the JSON Schema keywords that the schemas in assets/ use.
 export function checkSchema(schema, value, root = schema, at = '') {
   if (schema.$ref) return checkSchema(root.$defs[schema.$ref.split('/').at(-1)], value, root, at);
   const where = at || 'the file';
@@ -66,9 +66,20 @@ function forEachString(value, visit, at = '') {
   else if (value && typeof value === 'object') Object.entries(value).forEach(([key, item]) => forEachString(item, visit, at ? `${at}.${key}` : key));
 }
 
-const findDuplicates = (values) => [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
+export const findDuplicates = (values) => [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 
-function isRealDate(value) {
+// Names the place and kind of each match, never the matched text.
+export function checkContent(value) {
+  const errors = [];
+  const warnings = [];
+  forEachString(value, (text, at) => {
+    for (const [label, pattern] of SECRET_PATTERNS) if (pattern.test(text)) errors.push(`${at} appears to contain ${label}. Remove it`);
+    for (const [label, pattern] of PERSONAL_PATTERNS) if (pattern.test(text)) warnings.push(`${at} appears to contain ${label}. Remove it if it belongs to a real person`);
+  });
+  return { errors, warnings };
+}
+
+export function isRealDate(value) {
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
@@ -197,9 +208,10 @@ function checkRules(findings, productRoot) {
 
   forEachString(findings, (value, at) => {
     if (/(^|\.)(date|lawCheckedOn|commencement)$/.test(at) && !isRealDate(value)) errors.push(`${at} is not a real date`);
-    for (const [label, pattern] of SECRET_PATTERNS) if (pattern.test(value)) errors.push(`${at} appears to contain ${label}. Remove it`);
-    for (const [label, pattern] of PERSONAL_PATTERNS) if (pattern.test(value)) warnings.push(`${at} appears to contain ${label}. Remove it if it belongs to a real person`);
   });
+  const content = checkContent(findings);
+  errors.push(...content.errors);
+  warnings.push(...content.warnings);
   if (audit.lawCheckedOn > audit.date) errors.push('audit.lawCheckedOn is after audit.date');
   return { errors, warnings };
 }

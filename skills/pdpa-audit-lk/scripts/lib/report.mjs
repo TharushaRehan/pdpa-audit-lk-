@@ -1,7 +1,9 @@
+import { formatDate, parseDate } from './dates.mjs';
 import { DUTIES, ITEMISED_DUTIES, PROVISIONS, STATUS_ORDER, getStatus } from './duties.mjs';
 import { COLOURS, PdfWriter } from './pdf.mjs';
 import { rgb } from '../vendor/pdf-lib.min.mjs';
 
+const TITLE = 'PDPA gap assessment';
 const LAW_CHECK_MAX_AGE_DAYS = 30;
 const DAY_MS = 86_400_000;
 
@@ -21,9 +23,6 @@ const ROLES = {
   unknown: 'Unknown',
 };
 
-const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const parseDate = (value) => new Date(`${value.slice(0, 10)}T00:00:00Z`);
-const formatDate = (value) => DATE_FORMAT.format(parseDate(value));
 const capitalise = (value) => value[0].toUpperCase() + value.slice(1);
 const listOr = (values, fallback) => (values.length > 0 ? values.join(', ') : fallback);
 const resultCell = (result) => ({ text: RESULTS[result].label, bold: true, colour: RESULTS[result].colour });
@@ -56,13 +55,21 @@ function describeEvidence(entry) {
   return `${sources[entry.type]()}\n${entry.description}`;
 }
 
-function writeSummary(pdf, findings, labels) {
-  const { audit, confirmation, duties, product } = findings;
-  pdf.text('PDPA gap assessment', { size: 22, bold: true, after: 4 });
-  pdf.text(product.name, { size: 14, colour: COLOURS.muted, after: 10 });
-  pdf.text(`Audit date: ${formatDate(audit.date)}`, { after: 0 });
-  if (product.owner) pdf.text(`Product owner: ${product.owner}`, { after: 0 });
-  pdf.text("Law: Sri Lanka's Personal Data Protection Act, No. 9 of 2022, as amended by Act No. 22 of 2025", { after: 12 });
+function writeCover(pdf, findings) {
+  const { audit, confirmation, product } = findings;
+  pdf.cover({
+    title: TITLE,
+    subtitle: product.name,
+    details: [
+      ['Product owner', product.owner ?? 'Not stated'],
+      ['Audit date', formatDate(audit.date)],
+      ['Law', "Sri Lanka's Personal Data Protection Act, No. 9 of 2022, as amended by Act No. 22 of 2025"],
+      ['Law checked on', formatDate(audit.lawCheckedOn)],
+      ['Coverage', `${confirmation.apps.length} ${confirmation.apps.length === 1 ? 'app' : 'apps'}. ${confirmation.partial ? 'Partial audit' : 'All apps the user confirmed'}`],
+      ['Handling', 'Confidential. This report describes security weaknesses'],
+      ['Prepared with', `pdpa-audit-lk ${findings.skillVersion}`],
+    ],
+  });
 
   if (confirmation.partial) {
     const names = confirmation.missingApps.map((app) => app.name).join(', ');
@@ -77,8 +84,13 @@ function writeSummary(pdf, findings, labels) {
   if (findings.scope.applies !== 'yes') {
     pdf.notice(findings.scope.applies === 'no' ? 'The Act does not appear to apply' : 'It is unclear whether the Act applies', findings.scope.grounds);
   }
+  pdf.text('This is a gap assessment. It is not legal advice and does not certify compliance.', { size: 9, colour: COLOURS.muted });
+  pdf.endCover();
+}
 
-  pdf.heading('1. Summary', { keepWith: 120 });
+function writeSummary(pdf, findings, labels) {
+  const { duties } = findings;
+  pdf.heading('Summary');
   pdf.text(findings.summary);
   pdf.heading('Results by legal status', { level: 2 });
   const statuses = STATUS_ORDER.map((status) => duties.filter((duty) => duty.legalStatus === status)).filter((group) => group.length > 0);
@@ -104,7 +116,7 @@ function writeSummary(pdf, findings, labels) {
 }
 
 function writeApps(pdf, { confirmation, scope }) {
-  pdf.heading('2. Apps covered');
+  pdf.heading('Apps covered');
   pdf.text(`The user confirmed this list on ${formatDate(confirmation.confirmedAt)} with these words: ${confirmation.answer}`);
   pdf.table(
     [['App', 2], ['Path', 2.2], ['Type', 1.5], ['Stack', 2], ['Personal data', 1.3]],
@@ -127,7 +139,7 @@ function writeApps(pdf, { confirmation, scope }) {
 }
 
 function writeLegalStatus(pdf, { audit, instruments, legalStatus }, labels) {
-  pdf.heading('3. Legal status on the audit date');
+  pdf.heading('Legal status on the audit date');
   pdf.text(`Law checked on ${formatDate(audit.lawCheckedOn)}. ${audit.liveCheckCompleted ? 'The live check was completed.' : 'The live check was not completed.'}`);
   if (audit.pagesNotChecked.length > 0) {
     pdf.text('Pages that could not be checked:', { after: 2 });
@@ -150,10 +162,10 @@ function writeLegalStatus(pdf, { audit, instruments, legalStatus }, labels) {
 }
 
 function writeData(pdf, { dataMap, transfers }, labels) {
-  pdf.heading('4. Data map and overseas transfers', { keepWith: 150 });
+  pdf.heading('Data map and overseas transfers');
   if (dataMap.length === 0) pdf.text('No personal data was found.');
   for (const entry of dataMap) {
-    const flags = [entry.specialCategory && 'special category', entry.relatesToChild && 'can relate to a child'].filter(Boolean);
+    const flags = [entry.specialCategory && 'special category', entry.relatesToChild && 'may relate to a child'].filter(Boolean);
     pdf.heading(`${entry.field}${flags.length > 0 ? ` (${flags.join(', ')})` : ''}`, { level: 3, keepWith: 90 });
     pdf.table([['Item', 1], ['Detail', 4]], [
       ['Apps', listOr(entry.apps.map(labels.app), 'None')],
@@ -181,13 +193,12 @@ function writeData(pdf, { dataMap, transfers }, labels) {
 }
 
 function writeDuties(pdf, { duties }, labels) {
-  pdf.heading('5. Every duty');
+  pdf.heading('Every duty');
   for (const { id } of DUTIES) {
     const duty = duties.find((candidate) => candidate.id === id);
     const { label, colour } = RESULTS[duty.result];
-    pdf.heading(labels.title(id), { level: 2, keepWith: 90 });
-    pdf.text(label, { bold: true, colour, after: 0 });
-    pdf.text(`${duty.law.join(', ')}. ${labels.describeDuty(duty)}.`, { size: 9, colour: COLOURS.muted, after: 4 });
+    pdf.heading(labels.title(id), { level: 2, numbered: false, keepWith: 100 });
+    pdf.badge(label, colour, `${duty.law.join(', ')}. ${labels.describeDuty(duty)}`);
     pdf.text(duty.explanation);
     if (duty.items?.length > 0) {
       pdf.table([['Item', 3], ['Result', 1.2], ['Note', 3]], duty.items.map((item) => [`(${item.item}) ${ITEMISED_DUTIES[id]?.[item.item] ?? ''}`, resultCell(item.result), item.note ?? '']));
@@ -200,8 +211,13 @@ function writeDuties(pdf, { duties }, labels) {
   }
 }
 
+function describeFixDuties(duties, labels) {
+  const groups = Map.groupBy(duties, labels.describeDuty);
+  return [...groups].map(([status, group]) => `${group.map(({ id }) => id).join(', ')}\n${status}`).join('\n');
+}
+
 function writeFixes(pdf, { duties, fixes }, labels) {
-  pdf.heading('6. Fix list', { keepWith: 130 });
+  pdf.heading('Fix list');
   if (fixes.length === 0) {
     pdf.text('No fixes were identified.');
     return;
@@ -212,16 +228,16 @@ function writeFixes(pdf, { duties, fixes }, labels) {
     { text: String(fix.rank), bold: true },
     [fix.change, [fix.app && labels.app(fix.app), fix.file].filter(Boolean).join(': ')].filter(Boolean).join('\n'),
     fix.reason,
-    fix.dutyIds.map((id) => `${id}: ${labels.describeDuty(byId.get(id))}`).join('\n'),
+    describeFixDuties(fix.dutyIds.map((id) => byId.get(id)), labels),
     capitalise(fix.effort),
   ]));
 }
 
 function writeQuestions(pdf, { lawyerQuestions, disclaimer }) {
-  pdf.heading('7. Questions for a lawyer');
+  pdf.heading('Questions for a lawyer');
   if (lawyerQuestions.length === 0) pdf.text('No questions were recorded.');
   else pdf.bullets(lawyerQuestions.map(({ question, dutyIds }) => (dutyIds.length > 0 ? `${question} (${dutyIds.join(', ')})` : question)));
-  pdf.heading('Disclaimer', { level: 2, bookmark: true });
+  pdf.heading('Disclaimer', { numbered: false, keepWith: 90 });
   pdf.text(disclaimer);
   if (pdf.replacedCharacters) {
     pdf.text('Some characters cannot be shown in this PDF and appear as "?". The original text is in findings.json.', { size: 9, colour: COLOURS.muted });
@@ -230,11 +246,13 @@ function writeQuestions(pdf, { lawyerQuestions, disclaimer }) {
 
 export async function renderReport(findings) {
   const pdf = await PdfWriter.create({
-    title: `PDPA gap assessment: ${findings.product.name}`,
+    title: `${TITLE}: ${findings.product.name}`,
     date: parseDate(findings.audit.date),
-    footer: `${findings.product.name}, ${formatDate(findings.audit.date)}. Gap assessment, not legal advice. pdpa-audit-lk ${findings.skillVersion}`,
+    header: `${findings.product.name}: ${TITLE}, ${formatDate(findings.audit.date)}`,
+    footer: 'Confidential. Gap assessment, not legal advice',
   });
   const labels = createLabels(findings);
+  writeCover(pdf, findings);
   writeSummary(pdf, findings, labels);
   writeApps(pdf, findings);
   writeLegalStatus(pdf, findings, labels);

@@ -4,7 +4,7 @@ Questions for facts that code and documents cannot show. The duties are in [duti
 
 ## How to use it
 
-- Use Part A for step 4 and Part B for step 6. If you have already read the code, ask both in one message. Settle scope and role from Part A before testing duties.
+- Use Part A for step 4, Part B for step 6 and Part C only for step 8. If you have already read the code, ask both in one message. Settle scope and role from Part A before testing duties.
 - Stack files add questions with IDs starting E or S. Ask them with Part B.
 - Skip a question if evidence already answers it or its condition is not met. Do not skip one because the answer seems obvious.
 - Group what remains into as few messages as possible. Replace general words with the names of the actual apps, vendors and data found.
@@ -25,6 +25,7 @@ Questions for facts that code and documents cannot show. The duties are in [duti
 | A6 | Can people under 16 use the product, or does it hold data about them? | Always | D5.1, D5.2 |
 | A7 | Does the product support investigations of offences by law enforcement or a similar body? | Always | D5.4 |
 | A8 | Does the product provide identity management or related services? | Always | s.34 |
+| A9 | Is there a written document that describes the product: what it does, who uses it, how it works, what data it holds and which vendors it uses? Please provide it. | Always | Evidence, step 8 |
 
 ## Part B: duties
 
@@ -52,3 +53,18 @@ Questions for facts that code and documents cannot show. The duties are in [duti
 | B20 | Does the board or equivalent authority receive an annual report on overseas transfers? | Data goes overseas for further processing to a recipient to whom the Act may not apply | D26 |
 | B21 | Which promotional messages are sent, with which tools, and how are consent and opt-outs recorded across them? | Promotional messages are or may be sent | D27 |
 | B22 | Is each app live with real users? For each exposure found, is the live system affected? Do not send keys or data. | A serious exposure was found | D10, D23 |
+
+## Part C: product document
+
+Ask these only after the user has said yes to a product document. Skip any that an earlier answer, document or the code already settles.
+
+| ID | Question | Fills |
+| --- | --- | --- |
+| C1 | In two or three sentences, what does the product do, and what problem does it solve? | `overview` |
+| C2 | What stage is it at, how does it make money, and which countries does it serve? | `product` |
+| C3 | Who uses it, and what does each group do with it? Include your own staff. | `users` |
+| C4 | What are the main processes from start to finish, including any steps done outside the apps? | `processes` |
+| C5 | Which vendors do you use outside the code, such as payments, accounting, support or marketing? | `vendors` |
+| C6 | Which role is responsible for the product, security, data requests, breaches and vendor agreements? Give roles, not names. | `responsibilities` |
+| C7 | Which shared address or role should people contact for support? | `product.supportContact` |
+| C8 | Is anything planned or undecided that a reader should know? | `openPoints` |

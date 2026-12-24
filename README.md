@@ -8,7 +8,7 @@ Law checked on: 2026-12-23. See [legal-status.md](skills/pdpa-audit-lk/reference
 
 ## Status
 
-In development and not yet published to npm, so the `npx` commands below do not work yet. Tested on a made-up product, not a real one. Expo and Supabase have their own checks. Apps on other stacks are audited with the general checks only.
+In development and not yet published to npm, so the `npx` commands below do not work yet. Tested on a made-up product and on one real product that is still in development. Expo and Supabase have their own checks. Apps on other stacks are audited with the general checks only.
 
 ## Install
 
@@ -38,13 +38,14 @@ Then start a new agent session in that folder and ask for a PDPA audit.
 4. Establishes whether the Act applies and whether the product owner is a controller, a processor or both.
 5. Maps personal data from collection to deletion, including transfers out of Sri Lanka.
 6. Tests each duty against code, documents and your answers.
-7. Writes a report in which every finding cites a section and its evidence.
+7. Writes a PDF report in which every finding cites a section and its evidence.
+8. If the product has no written documentation, offers to create a product document from your answers and the code. It is a draft for you to check, as a PDF and an editable Markdown file. Anything you have not decided is marked "To be completed".
 
 The audit is read-only, except for a `pdpa-audit/` folder it creates in the product folder. Add that folder to `.gitignore`, because the report lists security weaknesses.
 
 ## Requirements
 
-Node.js 22 or later, for the app scanner and report builder. They have no dependencies to install, and neither uses the network. The scanner only reads files. The report builder writes only `report.pdf` in the audit folder.
+Node.js 22 or later, for the scripts. They have no dependencies to install and do not use the network. The app scanner only reads files. The report and document builders write only in the audit folder.
 
 ## Scope
 
