@@ -206,6 +206,7 @@ function addEvidence(map, key, evidence, extra = {}) {
 const splitIdentifiers = (line) => line
   .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
   .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+  .replace(/([A-Za-z])(\d)/g, '$1 $2')
   .replace(/[_-]+/g, ' ')
   .toLowerCase();
 

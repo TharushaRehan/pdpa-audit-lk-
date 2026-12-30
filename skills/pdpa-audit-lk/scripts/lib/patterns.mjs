@@ -148,20 +148,23 @@ export const IGNORED_HOSTS = [
 ];
 
 // Matched against identifiers split into lower-case words, so firstName and
-// first_name both become "first name". Hits are hints, not findings.
+// first_name both become "first name", and addressLine1 becomes "address line 1".
+// Hits are hints, not findings.
 export const PERSONAL_DATA_TERMS = [
-  ['email address', 'contact', /\bemail\b/],
-  ['phone number', 'contact', /\b(phone|telephone|msisdn|whatsapp|mobile (number|no))\b/],
-  ['postal address', 'contact', /\b(street|postal|home|billing|shipping|delivery|residential) address\b|\baddress line\b|\bpost ?code\b|\bzip ?code\b/],
-  ['name', 'identity', /\b(first|last|full|middle|given|family|display|customer|patient) name\b|\bsurname\b/],
+  ['email address', 'contact', /\be ?mails?\b/],
+  ['phone number', 'contact', /\b(phone|telephone|msisdn|whatsapp|(phone|mobile|tel|contact) ?(number|no(?! (longer|one|more)\b)))\b/],
+  ['postal address', 'contact', /\b(street|postal|home|billing|shipping|delivery|residential|permanent|mailing|customer|patient) address\b|\baddress (line|[1-3])\b|\bpost ?code\b|\bzip ?code\b/],
+  ['name', 'identity', /\b(first|last|full|middle|given|family|display|customer|patient) ?name\b|\bsurname\b|\bname with initials\b/],
   ['username', 'identity', /\buser ?name\b/],
-  ['national identity number', 'identity', /\bnic( (no|number))?\b|\bnational id(entity)?\b|\bssn\b/],
+  ['national identity number', 'identity', /\bnic( ?(no|number))?\b|\bnational id(entity)?\b|\bssn\b/],
   ['passport or driving licence', 'identity', /\bpassport\b|\bdriv(ing|ers?) licen[cs]e\b/],
-  ['date of birth or age', 'age', /\bdate of birth\b|\bdob\b|\bbirth ?(date|day)\b|\bage (group|range)\b|\buser age\b/],
+  ['date of birth or age', 'age', /\bdate ?of ?birth\b|\bdob\b|\bbirth ?(date|day)\b|\bage (group|range)\b|\buser age\b/],
   ['gender', 'identity', /\bgender\b/],
+  ['nationality', 'identity', /\bnationality\b/],
+  ['marital status', 'identity', /\b(marital|civil) status\b/],
   ['photo', 'identity', /\b(avatar|selfie|profile (photo|picture|pic|image))\b/],
-  ['financial data', 'financial', /\b(card number|bank account|account number|iban|salary|credit score)\b/],
-  ['location', 'location', /\b(latitude|longitude|geo ?location|gps)\b/],
+  ['financial data', 'financial', /\b(card number|bank account|account (number|no(?! (longer|one|more)\b))|iban|salary|credit score)\b/],
+  ['location', 'location', /\b(latitude|longitude|lat ?(lng|lon)|geo ?location|gps)\b/],
   ['device or online identifier', 'online identifier', /\b(ip address|device id|advertising id|idfa|gaid|push token|expo push token|fcm token|user agent)\b/],
   ['health data', 'special category', /\b(blood (type|group|pressure)|diagnos[ie]s|medical|allerg(y|ies)|medications?|prescriptions?|patients?|symptoms?|disabilit(y|ies)|pregnan(t|cy))\b/],
   ['racial or ethnic origin', 'special category', /\b(ethnicity|ethnic|caste)\b/],

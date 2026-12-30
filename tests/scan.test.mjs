@@ -99,6 +99,21 @@ test('reports references to code that is not in the folder', (t) => {
   ]);
 });
 
+test('finds personal data in run-together, numbered and local field names', (t) => {
+  const terms = (line) => scan(createProduct(t, { 'api/package.json': { dependencies: { express: '1' } }, 'api/a.ts': line }))
+    .projects[0].personalData.hints.map((hint) => hint.term);
+  const found = {
+    firstname: 'name', nameWithInitials: 'name', emails: 'email address', phone1: 'phone number', phonenumber: 'phone number',
+    contactNumber: 'phone number', contact_no: 'phone number', telNo: 'phone number', addressLine1: 'postal address', address2: 'postal address',
+    permanentAddress: 'postal address', nicnumber: 'national identity number', dateofbirth: 'date of birth or age', accountNo: 'financial data',
+    nationality: 'nationality', maritalStatus: 'marital status', latLng: 'location',
+  };
+  for (const [field, term] of Object.entries(found)) assert.deepEqual(terms(`type A = { ${field}: string };`), [term], field);
+  for (const line of ['const filename = hostname;', '// This account no longer exists', '// contact no one', 'const macAddress = sha256(base64);', '// avoid a race condition']) {
+    assert.deepEqual(terms(line), [], line);
+  }
+});
+
 test('separates known services from unrecognised hosts', (t) => {
   const { web } = byPath(scan(createProduct(t, {
     'web/package.json': { dependencies: { next: '1', '@supabase/supabase-js': '2' } },
