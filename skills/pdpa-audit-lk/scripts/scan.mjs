@@ -5,7 +5,7 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CONFIG_EXTENSIONS, IGNORED_HOSTS, PERSONAL_DATA_TERMS, SERVICE_HOSTS, SERVICE_PACKAGES, SOURCE_EXTENSIONS } from './lib/patterns.mjs';
+import { CONFIG_EXTENSIONS, IGNORED_HOSTS, PERSONAL_DATA_TERMS, PYTHON_SERVICE_PACKAGES, SERVICE_HOSTS, SERVICE_PACKAGES, SOURCE_EXTENSIONS } from './lib/patterns.mjs';
 import { findParser } from './lib/stacks.mjs';
 
 const SCHEMA_VERSION = 1;
@@ -145,6 +145,7 @@ function detectUnit(relative, directory, read, skipped) {
     stack: [...new Set(primary.flatMap((result) => result.stack))],
     manifests,
     dependencies: new Set(parsed.flatMap((result) => result.dependencies)),
+    pythonDependencies: new Set(parsed.flatMap((result) => result.pythonDependencies ?? [])),
     versions: Object.assign({}, ...parsed.map((result) => result.versions ?? {})),
   };
 }
@@ -193,7 +194,7 @@ function createUnclassifiedUnit(file, units, repositories) {
   const location = !folder || (isRepository && container !== '.' && !units.some((unit) => unit.path === container))
     ? container
     : container === '.' ? folder : `${container}/${folder}`;
-  return { name: path.posix.basename(location), path: location, kind: 'unclassified', type: 'unknown', stack: [], manifests: [], dependencies: new Set(), versions: {} };
+  return { name: path.posix.basename(location), path: location, kind: 'unclassified', type: 'unknown', stack: [], manifests: [], dependencies: new Set(), pythonDependencies: new Set(), versions: {} };
 }
 
 function addEvidence(map, key, evidence, extra = {}) {
@@ -204,9 +205,10 @@ function addEvidence(map, key, evidence, extra = {}) {
 }
 
 const splitIdentifiers = (line) => line
+  .replace(/(?<=[A-Za-z])(?:[_-]?No(?![a-z])|[_-]no(?![a-z])|_NO(?![A-Z]))/g, ' number')
   .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
   .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
-  .replace(/([A-Za-z])(\d)/g, '$1 $2')
+  .replace(/([A-Za-z])[_-]?(\d)/g, '$1 #$2')
   .replace(/[_-]+/g, ' ')
   .toLowerCase();
 
@@ -246,8 +248,8 @@ function scanSource(unit, file, text, knownTerms = new Set()) {
     for (const [, name] of line.matchAll(REMOTE_IMPORT)) unit.dependencies.add(name.replace(/(.)@.*$/, '$1'));
     for (const match of line.matchAll(ENV_USE)) addEvidence(unit.settings, match[1] ?? match[2] ?? match[3], evidence);
     const words = splitIdentifiers(line);
-    for (const [term, category, pattern] of PERSONAL_DATA_TERMS) {
-      if (!knownTerms.has(term) && pattern.test(words)) addEvidence(unit.personalData, term, evidence, { category });
+    for (const [term, category, pattern, matchesLine] of PERSONAL_DATA_TERMS) {
+      if (!knownTerms.has(term) && (pattern.test(words) || matchesLine?.(line, words))) addEvidence(unit.personalData, term, evidence, { category });
     }
   });
 }
@@ -340,11 +342,15 @@ function describeServices(unit) {
     entry.sources.add(source);
     services.set(name, entry);
   };
-  for (const dependency of unit.dependencies) {
-    for (const [pattern, name, category] of SERVICE_PACKAGES) {
-      if (pattern.test(dependency)) add(name, category, `package ${dependency}`);
+  const addPackages = (dependencies, patterns) => {
+    for (const dependency of dependencies) {
+      for (const [pattern, name, category] of patterns) {
+        if (pattern.test(dependency)) add(name, category, `package ${dependency}`);
+      }
     }
-  }
+  };
+  addPackages(unit.dependencies, SERVICE_PACKAGES);
+  addPackages(unit.pythonDependencies, PYTHON_SERVICE_PACKAGES);
   for (const [host, { service }] of unit.hosts) {
     if (service) add(service, null, `host ${host}`);
   }
@@ -413,7 +419,8 @@ export function scan(target) {
     missing: findMissing({ units: detected, repositories, directories, read }),
     skipped: [...new Map(skipped.map((entry) => [`${entry.path}:${entry.reason}`, entry])).values()].sort(byKey('path')),
     notes: [
-      'Personal data hints come from names in code. "unknown" does not mean none.',
+      'Personal data hints come from names in code, and from the two Sri Lankan NIC formats. "unknown" does not mean none.',
+      'A national identity number hint may point to a real number written in the code. Do not display that line.',
       'Hosts and personal data are not read from tests or fixtures.',
       'Personal data in generated code, seeds and dumps is listed only if it was not found elsewhere. Do not display lines from seeds or dumps.',
       `Folders with these names are skipped: ${[...SKIPPED_DIRS].join(', ')}. Hidden folders are skipped too, except CI.`,

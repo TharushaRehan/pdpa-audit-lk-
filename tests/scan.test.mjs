@@ -107,11 +107,17 @@ test('finds personal data in run-together, numbered and local field names', (t) 
     contactNumber: 'phone number', contact_no: 'phone number', telNo: 'phone number', addressLine1: 'postal address', address2: 'postal address',
     permanentAddress: 'postal address', nicnumber: 'national identity number', dateofbirth: 'date of birth or age', accountNo: 'financial data',
     nationality: 'nationality', maritalStatus: 'marital status', latLng: 'location',
+    latLong: 'location', lat_long: 'location', address_2: 'postal address', NIC_NO: 'national identity number', accountNoOld: 'financial data',
   };
   for (const [field, term] of Object.entries(found)) assert.deepEqual(terms(`type A = { ${field}: string };`), [term], field);
-  for (const line of ['const filename = hostname;', '// This account no longer exists', '// contact no one', 'const macAddress = sha256(base64);', '// avoid a race condition']) {
+  for (const line of ['const filename = hostname;', '// This account no longer exists', '// contact no one', 'const macAddress = sha256(base64);', '// avoid a race condition',
+    'const nic0 = attach(nic1, nic_2);', '// address 2 issues', '// account no access', '// contact no-reply senders', 'const macAddress1 = memoryAddress2;']) {
     assert.deepEqual(terms(line), [], line);
   }
+  // A column type or label may follow the name.
+  assert.deepEqual(terms('account_no varchar(20),'), ['financial data']);
+  assert.deepEqual(terms('mobileno varchar(20), address2 text,'), ['phone number', 'postal address']);
+  assert.deepEqual(terms('<label>Contact No</label>'), ['phone number']);
 });
 
 test('separates known services from unrecognised hosts', (t) => {
@@ -226,4 +232,41 @@ test('finds AI services from their SDK, LangChain or AI SDK package', (t) => {
   // On npm, groq is the query language of the Sanity CMS.
   const { site } = byPath(scan(createProduct(t, { 'site/package.json': { dependencies: { next: '1', groq: '3' } } })));
   assert.deepEqual(site.services, []);
+});
+
+test('finds AI SDK providers and Python packages, and tells npm and Python names apart', (t) => {
+  const { api, worker, site } = byPath(scan(createProduct(t, {
+    'api/package.json': {
+      dependencies: { express: '1', '@ai-sdk/togetherai': '1', '@ai-sdk/replicate': '1', '@ai-sdk/elevenlabs': '1', '@ai-sdk/huggingface': '1', 'cohere-ai': '1' },
+    },
+    'worker/requirements.txt': 'celery==5\nlangchain_openai==1.0\nhuggingface_hub>=1\ncohere\ngroq\ntogether\n',
+    'site/package.json': { dependencies: { next: '1', cohere: '1', groq: '3', together: '1' } },
+  })));
+  const names = (project) => project.services.map((service) => service.name);
+  assert.deepEqual(names(api), ['Cohere', 'ElevenLabs', 'Hugging Face', 'Replicate', 'Together AI']);
+  assert.deepEqual(names(worker), ['Cohere', 'Groq', 'Hugging Face', 'OpenAI', 'Together AI']);
+  assert.deepEqual(names(site), []);
+});
+
+test('finds both NIC formats without printing the number', (t) => {
+  const scanLine = (line) => scan(createProduct(t, { 'api/package.json': { dependencies: { express: '1' } }, 'api/a.ts': line }));
+  const terms = (line) => scanLine(line).projects[0].personalData.hints.map((hint) => hint.term);
+  const found = [
+    String.raw`const rule = /^\d{9}[VvXx]$/;`,
+    String.raw`const rule = /^([0-9]{9}[x|X|v|V]|[0-9]{12})$/;`,
+    String.raw`Pattern.compile("^\\d{9}(?:v|x)$")`,
+    String.raw`idNumber: z.string().regex(/^\d{12}$/)`,
+    String.raw`const idCard = /^(19|20)\d{10}$/;`,
+    "const user = { ref: '000010000V' };",
+    "const user = { ref: '005010000x' };",
+    "const user = { idNumber: '190000100000' };",
+  ];
+  for (const line of found) assert.deepEqual(terms(line), ['national identity number'], line);
+
+  const ignored = [
+    "const createdAt = '202612301200';", String.raw`const reference = /^\d{12}$/;`, String.raw`const phone9 = /^\d{9}$/;`,
+    "const code = '004000000V';", "const code = '123456789';", "const idNumber = '209900000000';", "const hash = 'a000010000Vb';",
+  ];
+  for (const line of ignored) assert.ok(!terms(line).includes('national identity number'), line);
+  assert.doesNotMatch(JSON.stringify(scanLine(found[5])), /000010000V/);
 });

@@ -66,11 +66,12 @@ function parseNode(text, files) {
 }
 
 function parsePython(text) {
+  // Python treats langchain_openai and langchain-openai as the same package.
   const dependencies = [
     ...collect(text, /^\s*([A-Za-z][\w.-]*)\s*(?:\[[^\]]*\])?\s*(?:[=<>~!;]|$)/gm),
     ...collect(text, /["']([A-Za-z][\w.-]*)(?:\[[^\]]*\])?\s*(?:[=<>~!;][^"']*)?["']/g),
-  ];
-  return { ...describe(matchStacks(PYTHON_STACKS, dependencies), 'Python', 'library', 'library or script'), dependencies };
+  ].map((name) => name.replace(/[-_.]+/g, '-'));
+  return { ...describe(matchStacks(PYTHON_STACKS, dependencies), 'Python', 'library', 'library or script'), dependencies, pythonDependencies: dependencies };
 }
 
 function parseFlutter(text, files, children) {
