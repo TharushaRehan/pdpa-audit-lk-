@@ -66,6 +66,13 @@ test('the contents stay on one page when most duties have a gap', async () => {
   assert.equal(pdf.getPage(2).node.Annots()?.size() ?? 0, 0, 'the summary follows the contents');
 });
 
+test('accepts findings from the same minor version only', (t) => {
+  const [major, minor, patch] = VERSION.split('.').map(Number);
+  const check = (skillVersion) => run(createProduct(t, { ...createFindings(), skillVersion }).input, '--check').status;
+  for (const version of [`${major}.${minor}.0`, `${major}.${minor}.${patch + 1}`]) assert.equal(check(version), 0, version);
+  for (const version of ['1.0.0', `${major}.${minor + 1}.0`, `${major}.${minor}0.1`, `${major + 1}.${minor}.0`, `${major}.${minor}`, `${major}.${minor}.x`]) assert.equal(check(version), 1, version);
+});
+
 test('warns when security support was not checked', (t) => {
   const { root } = createProduct(t);
   const findings = createFindings();
@@ -233,6 +240,7 @@ test('code, references and package agree', () => {
   assert.ok(skill.includes(`> ${schema.properties.disclaimer.const}`));
   assert.ok(skill.includes(`\`skillVersion\` is \`${VERSION}\``));
   assert.equal(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, VERSION);
+  assert.ok(readFileSync(new URL('sample-audit/README.md', import.meta.url), 'utf8').includes(`pdpa-audit-lk-${VERSION}.tgz`));
   const library = createHash('sha256').update(readFileSync(new URL('scripts/vendor/pdf-lib.min.mjs', SKILL))).digest('hex');
   assert.ok(readSkill('scripts/vendor/LICENSES.txt').includes(library));
   for (const name of readdirSync(new URL('scripts/vendor/fonts/', SKILL)).filter((file) => file.endsWith('.ttf'))) {

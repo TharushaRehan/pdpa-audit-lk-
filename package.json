@@ -1,6 +1,6 @@
 {
   "name": "pdpa-audit-lk",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Agent skill that checks a software product against Sri Lanka's Personal Data Protection Act, No. 9 of 2022, as amended, and reports the gaps.",
   "keywords": [
     "pdpa",

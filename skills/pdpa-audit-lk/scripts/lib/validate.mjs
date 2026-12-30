@@ -195,6 +195,10 @@ function checkTechnology({ audit, openQuestions, technicalQuestions, technologie
   }
 }
 
+// A patch release never changes the findings format, so its audits can be rebuilt by any other.
+const RELEASE = VERSION.split('.').slice(0, 2).join('.');
+const isSameRelease = (version) => /^\d+\.\d+\.\d+$/.test(version) && version.startsWith(`${RELEASE}.`);
+
 function checkRules(findings, productRoot) {
   const errors = [];
   const warnings = [];
@@ -202,7 +206,7 @@ function checkRules(findings, productRoot) {
   const apps = new Map(confirmation.apps.map((app) => [app.id, app]));
   const appIds = new Set(apps.keys());
 
-  if (findings.skillVersion !== VERSION) errors.push(`skillVersion must be "${VERSION}"`);
+  if (!isSameRelease(findings.skillVersion)) errors.push(`skillVersion must be "${VERSION}", or another ${RELEASE} version`);
   checkConfirmation(findings, errors);
 
   const commencement = new Map(legalStatus.map((entry) => [entry.provisions, entry.commencement]));

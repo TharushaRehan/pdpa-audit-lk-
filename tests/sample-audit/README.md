@@ -18,7 +18,7 @@ node tests/sample-audit/prepare.mjs ~/suwa-sample
 npm pack --pack-destination ~
 cd ~/suwa-sample
 git init
-npx --package="$HOME/pdpa-audit-lk-1.1.0.tgz" pdpa-audit-lk init
+npx --package="$HOME/pdpa-audit-lk-1.1.1.tgz" pdpa-audit-lk init
 ```
 
 The sample is a git repo so that the agent asks about `.gitignore`. Start an agent in that folder, ask for a PDPA audit, and answer from the script below. Then grade it. Add the chat, saved as a text file, to check it for secrets too. Run this from the repo.

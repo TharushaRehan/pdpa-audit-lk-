@@ -1,4 +1,4 @@
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 
 // [ID, title, provisions]. IDs and titles match references/duties.md.
 export const DUTIES = [
