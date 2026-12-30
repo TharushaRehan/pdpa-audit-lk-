@@ -51,14 +51,13 @@ export const SERVICE_PACKAGES = [
   [/generative-ai|^@google\/genai|^@ai-sdk\/google$|^@?langchain[-/]google-genai$/i, 'Google Gemini', 'AI'],
   [/^@ai-sdk\/google-vertex$|^@?langchain[-/]google-vertexai$/i, 'Google Cloud', 'AI'],
   [/^(@mistralai\/)?mistralai$|^@ai-sdk\/mistral$|^@?langchain[-/]mistralai$/i, 'Mistral AI', 'AI'],
-  // The bare npm names groq and together belong to unrelated packages, so they are left out.
   [/^groq-sdk$|^@ai-sdk\/groq$|^@?langchain[-/]groq$/i, 'Groq', 'AI'],
-  [/^cohere(-ai)?$|^@ai-sdk\/cohere$|^@?langchain[-/]cohere$/i, 'Cohere', 'AI'],
-  [/^@huggingface\/inference$/i, 'Hugging Face', 'AI'],
-  [/^replicate$/i, 'Replicate', 'AI'],
-  [/^together-ai$/i, 'Together AI', 'AI'],
+  [/^cohere-ai$|^@ai-sdk\/cohere$|^@?langchain[-/]cohere$/i, 'Cohere', 'AI'],
+  [/^@huggingface\/inference$|^huggingface-hub$|^@ai-sdk\/huggingface$/i, 'Hugging Face', 'AI'],
+  [/^replicate$|^@ai-sdk\/replicate$/i, 'Replicate', 'AI'],
+  [/^together-ai$|^@ai-sdk\/togetherai$/i, 'Together AI', 'AI'],
   [/^@openrouter\//i, 'OpenRouter', 'AI'],
-  [/^(@elevenlabs\/.+|elevenlabs)$/i, 'ElevenLabs', 'AI'],
+  [/^(@elevenlabs\/.+|elevenlabs|@ai-sdk\/elevenlabs)$/i, 'ElevenLabs', 'AI'],
   [/^(@langfuse\/.+|langfuse)$/i, 'Langfuse', 'AI monitoring'],
   [/^langsmith$/i, 'LangSmith', 'AI monitoring'],
   [/mapbox/i, 'Mapbox', 'maps'],
@@ -70,6 +69,13 @@ export const SERVICE_PACKAGES = [
   [/^(mysql2?|pymysql|mysqlclient|mysql-connector-.*)$/i, 'MySQL', 'database'],
   [/^(mongoose|mongodb|pymongo)$|mongo-driver/i, 'MongoDB', 'database'],
   [/^(redis|ioredis)$|^@upstash\/redis$/i, 'Redis', 'database'],
+];
+
+// Matched only against Python dependencies. On npm these names belong to unrelated packages.
+export const PYTHON_SERVICE_PACKAGES = [
+  [/^cohere$/i, 'Cohere', 'AI'],
+  [/^groq$/i, 'Groq', 'AI'],
+  [/^together$/i, 'Together AI', 'AI'],
 ];
 
 // Matched against the end of a hostname.
@@ -147,24 +153,41 @@ export const IGNORED_HOSTS = [
   'reactnative.dev', 'nextjs.org', 'biomejs.dev', 'eslint.org', 'typescriptlang.org', 'mui.com',
 ];
 
+// Sri Lankan NIC numbers. The old format is a two-digit year, the day of the year,
+// four digits and V or X. The new one is a four-digit year, the day and five digits.
+// 500 is added to the day for women.
+const NIC_DAY = '(?!000|500)(?:[0-2]\\d\\d|3[0-5]\\d|36[0-6]|[5-7]\\d\\d|8[0-5]\\d|86[0-6])';
+const OLD_NIC = new RegExp(`\\b\\d{2}${NIC_DAY}\\d{4}[VX]\\b`, 'i');
+const NEW_NIC = new RegExp(`\\b(?:19|20)\\d{2}${NIC_DAY}\\d{5}\\b`);
+// Validation rules in code, such as \d{9}[VvXx] and [0-9]{12}.
+const OLD_NIC_RULE = /(?:\\d|\[0-9\])\{9\}\)?[[(](?:\?:)?[vx][vx|,]*[\])]/i;
+const NEW_NIC_RULE = /(?:\\d|\[0-9\])\{12\}|\((?:\?:)?19\|20\)(?:\\d|\[0-9\])\{10\}/;
+const ID_NAME = /\b(nic|national id|(id|identity) ?(number|no|card))\b/;
+
+// Other numbers, such as timestamps, look like the new format, so it needs a name too.
+const hasNicFormat = (line, words) => OLD_NIC.test(line) || OLD_NIC_RULE.test(line)
+  || (ID_NAME.test(words) && (NEW_NIC.test(line) || NEW_NIC_RULE.test(line)));
+
 // Matched against identifiers split into lower-case words, so firstName and
-// first_name both become "first name", and addressLine1 becomes "address line 1".
+// first_name both become "first name". A number joined to a word is marked, so
+// address2 becomes "address #2" but the text "address 2" does not. A joined "no"
+// becomes "number". A function, if there is one, also gets the original line.
 // Hits are hints, not findings.
 export const PERSONAL_DATA_TERMS = [
   ['email address', 'contact', /\be ?mails?\b/],
-  ['phone number', 'contact', /\b(phone|telephone|msisdn|whatsapp|(phone|mobile|tel|contact) ?(number|no(?! (longer|one|more)\b)))\b/],
-  ['postal address', 'contact', /\b(street|postal|home|billing|shipping|delivery|residential|permanent|mailing|customer|patient) address\b|\baddress (line|[1-3])\b|\bpost ?code\b|\bzip ?code\b/],
+  ['phone number', 'contact', /\b(phone|telephone|msisdn|whatsapp|(phone|mobile|tel|contact)( ?number|no| no(?! [a-z])))\b/],
+  ['postal address', 'contact', /\b(street|postal|home|billing|shipping|delivery|residential|permanent|mailing|customer|patient) address\b|\baddress line\b|(?<!\b(ip|ipv #\d|mac|email|wallet|server|memory) )\baddress #[1-3]\b|\bpost ?code\b|\bzip ?code\b/],
   ['name', 'identity', /\b(first|last|full|middle|given|family|display|customer|patient) ?name\b|\bsurname\b|\bname with initials\b/],
   ['username', 'identity', /\buser ?name\b/],
-  ['national identity number', 'identity', /\bnic( ?(no|number))?\b|\bnational id(entity)?\b|\bssn\b/],
+  ['national identity number', 'identity', /\bnic(no|number)?\b(?! #?\d)|\bnational id(entity)?\b|\bssn\b/, hasNicFormat],
   ['passport or driving licence', 'identity', /\bpassport\b|\bdriv(ing|ers?) licen[cs]e\b/],
   ['date of birth or age', 'age', /\bdate ?of ?birth\b|\bdob\b|\bbirth ?(date|day)\b|\bage (group|range)\b|\buser age\b/],
   ['gender', 'identity', /\bgender\b/],
   ['nationality', 'identity', /\bnationality\b/],
   ['marital status', 'identity', /\b(marital|civil) status\b/],
   ['photo', 'identity', /\b(avatar|selfie|profile (photo|picture|pic|image))\b/],
-  ['financial data', 'financial', /\b(card number|bank account|account (number|no(?! (longer|one|more)\b))|iban|salary|credit score)\b/],
-  ['location', 'location', /\b(latitude|longitude|lat ?(lng|lon)|geo ?location|gps)\b/],
+  ['financial data', 'financial', /\b(card number|bank account|account (number|no(?! [a-z]))|iban|salary|credit score)\b/],
+  ['location', 'location', /\b(latitude|longitude|lat ?(lng|long?)|geo ?location|gps)\b/],
   ['device or online identifier', 'online identifier', /\b(ip address|device id|advertising id|idfa|gaid|push token|expo push token|fcm token|user agent)\b/],
   ['health data', 'special category', /\b(blood (type|group|pressure)|diagnos[ie]s|medical|allerg(y|ies)|medications?|prescriptions?|patients?|symptoms?|disabilit(y|ies)|pregnan(t|cy))\b/],
   ['racial or ethnic origin', 'special category', /\b(ethnicity|ethnic|caste)\b/],
