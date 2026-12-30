@@ -191,3 +191,24 @@ test('prefers written source over generated code and seeds as evidence', (t) => 
   assert.deepEqual(evidence['phone number'], ['prisma/seed-demo.ts']);
   assert.deepEqual(api.unrecognisedHosts, []);
 });
+
+test('finds AI services from their SDK, LangChain or AI SDK package', (t) => {
+  const { api, worker } = byPath(scan(createProduct(t, {
+    'api/package.json': {
+      dependencies: {
+        '@nestjs/core': '1', '@mistralai/mistralai': '1', 'groq-sdk': '1', '@langchain/openai': '1', '@langchain/core': '1',
+        '@ai-sdk/google': '1', '@ai-sdk/google-vertex': '1', '@langfuse/tracing': '1',
+      },
+    },
+    'api/a.ts': 'fetch("https://api.cohere.com/v2/chat"); fetch("https://eu.cloud.langfuse.com/api")',
+    'worker/requirements.txt': 'celery==5\nlangchain-anthropic==1.0\nmistralai>=1\nlangsmith\n',
+  })));
+  const names = (project) => project.services.map((service) => service.name);
+  assert.deepEqual(names(api), ['Cohere', 'Google Cloud', 'Google Gemini', 'Groq', 'Langfuse', 'Mistral AI', 'OpenAI']);
+  assert.deepEqual(names(worker), ['Anthropic', 'LangSmith', 'Mistral AI']);
+  assert.deepEqual(api.unrecognisedHosts, []);
+
+  // On npm, groq is the query language of the Sanity CMS.
+  const { site } = byPath(scan(createProduct(t, { 'site/package.json': { dependencies: { next: '1', groq: '3' } } })));
+  assert.deepEqual(site.services, []);
+});
