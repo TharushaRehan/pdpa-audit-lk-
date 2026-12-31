@@ -72,6 +72,10 @@ Only the Personal Data Protection Act is covered. GDPR and app store privacy rul
 
 Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/TharushaRehan/pdpa-audit-lk-/blob/main/CONTRIBUTING.md). Never post a real product's report in a public issue.
 
+## Contributors
+
+- [SadishaDilmin](https://github.com/SadishaDilmin): detection of AI services and of personal data field names
+
 ## Licence
 
 MIT. The package includes pdf-lib and the Inter, Source Serif 4 and JetBrains Mono fonts. Their licences are in [LICENSES.txt](skills/pdpa-audit-lk/scripts/vendor/LICENSES.txt).
