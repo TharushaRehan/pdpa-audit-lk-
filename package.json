@@ -14,6 +14,9 @@
   ],
   "license": "MIT",
   "author": "Tharusha Perera",
+  "contributors": [
+    "SadishaDilmin (https://github.com/SadishaDilmin)"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/TharushaRehan/pdpa-audit-lk-.git"
